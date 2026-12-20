@@ -95,7 +95,8 @@ async def test_status_filters(m):
 
 async def test_screen(m):
     rt = Runtime(m, FakeHA())
-    rt.ha.receivers = [PHONE]
+    tablet = "mobile_app_lab_tablet"
+    rt.ha.receivers = [PHONE, tablet, "mobile_app_other", "mobile_app_office"]
     async with async_playwright() as pw:
         browser = await pw.chromium.launch(
             channel=os.getenv("BROWSER_CHANNEL", "chrome"), headless=True
@@ -144,15 +145,22 @@ async def test_screen(m):
           });
         }""")
         await page.get_by_role("button", name="Einstellungen").click()
-        assert await page.locator("select[name=receiver]").input_value() == PHONE
+        selected = page.locator("input[name=receiver]:checked")
+        assert await selected.input_value() == PHONE
+        await page.get_by_label("LAB TABLET").check()
+        await page.screenshot(path="build/recipients.png")
         await page.locator("[name=remind]").fill("0")
         await page.get_by_text("Speichern", exact=True).click()
         await page.locator("#modal").wait_for(state="hidden", timeout=2500)
         assert m.settings["remind"] == 0
+        assert m.settings["receiver"] == [PHONE, tablet]
+        assert all(t["receiver"] == [PHONE] for t in m.targets.values())
         await page.get_by_role("button", name="Einstellungen").click()
+        await expect(selected).to_have_count(2)
         assert await page.locator("[name=remind]").input_value() == "0"
         await page.locator("#close").click()
         await page.locator("#add").click()
+        await expect(selected).to_have_count(2)
         await page.locator("[name=name]").fill("Labortest")
         await page.locator("[name=url]").fill("http://127.0.0.1/")
         await page.get_by_text("Speichern").click()
@@ -161,10 +169,29 @@ async def test_screen(m):
         await page.get_by_text("Speichern").click()
         await page.get_by_text("Labortest").click()
         await page.locator("#edit").click()
+        await expect(selected).to_have_count(2)
+        await page.get_by_label("TEST DEVICE").uncheck()
         await page.locator("[name=name]").fill("Beispiel")
         await page.get_by_text("Speichern").click()
         await page.get_by_text("Beispiel").wait_for()
+        assert next(t for t in m.targets.values() if t["name"] == "Beispiel")[
+            "receiver"
+        ] == [tablet]
         await page.set_viewport_size({"width": 360, "height": 780})
+        await page.locator("#prefs").click()
+        assert await page.locator("#modal").evaluate(
+            "el=>el.scrollWidth<=el.clientWidth"
+        )
+        await page.screenshot(path="build/recipients-mobile.png")
+        await page.locator("[name=apply_all]").check()
+        page.once("dialog", lambda dialog: dialog.accept())
+        await page.get_by_text("Speichern", exact=True).click()
+        await page.locator("#modal").wait_for(state="hidden")
+        assert all(
+            t["receiver"] == [PHONE, tablet]
+            for t in m.targets.values()
+            if t["kind"] != "reference"
+        )
         assert await page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         await page.locator("#services").get_by_text("Plesk", exact=True).click()
         await page.locator("#maint").wait_for()

@@ -4,9 +4,9 @@
     "step": {
       "user": {
         "title": "ServerPulse",
-        "description": "All targets start paused. Manage them in the ServerPulse sidebar. The recipient is used for site alerts and as a default for new targets.",
+        "description": "All targets start paused. Select mobile devices for site alerts and new targets. Leave the selection empty to disable push. You can change recipients for each service in ServerPulse.",
         "data": {
-          "receiver": "Push recipient"
+          "receiver": "Push recipients"
         }
       }
     },

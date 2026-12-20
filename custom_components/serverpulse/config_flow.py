@@ -2,8 +2,10 @@
 
 import probatio as vol
 from homeassistant import config_entries
+from homeassistant.helpers import config_validation as cv
 
 from .const import DOMAIN, TITLE
+from .model import recipients
 from .profile import load_profile, receivers
 
 
@@ -15,25 +17,25 @@ class ServerPulseFlow(config_entries.ConfigFlow, domain=DOMAIN):
             return self.async_abort(reason="single_instance_allowed")
         if user_input is not None:
             return self.async_create_entry(
-                title=TITLE, data={"receiver": user_input["receiver"]}
+                title=TITLE,
+                data={"receiver": recipients(user_input.get("receiver", []))},
             )
         _, preferred = await self.hass.async_add_executor_job(
             load_profile, self.hass.config.config_dir
         )
-        options = {"": "\u2014"}
-        options.update(
-            {
-                name: name.removeprefix("mobile_app_").replace("_", " ").upper()
-                for name in receivers(self.hass)
-            }
-        )
-        if preferred and preferred not in options:
-            options[preferred] = (
-                preferred.removeprefix("mobile_app_").replace("_", " ").upper() + " (?)"
-            )
+        preferred = recipients(preferred)
+        options = {
+            name: name.removeprefix("mobile_app_").replace("_", " ").upper()
+            for name in receivers(self.hass)
+        }
+        for name in preferred:
+            if name not in options:
+                options[name] = (
+                    name.removeprefix("mobile_app_").replace("_", " ").upper() + " (?)"
+                )
         return self.async_show_form(
             step_id="user",
             data_schema=vol.Schema(
-                {vol.Required("receiver", default=preferred): vol.In(options)}
+                {vol.Optional("receiver", default=preferred): cv.multi_select(options)}
             ),
         )

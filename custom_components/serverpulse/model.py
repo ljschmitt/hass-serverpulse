@@ -15,7 +15,7 @@ DEFAULTS = {
     "incidents": 90,
     "confirm": 2,
     "stale": 3,
-    "receiver": "",
+    "receiver": [],
 }
 REFERENCES = [
     ("Cloudflare", "reference", "https://www.cloudflare.com/", ""),
@@ -43,6 +43,23 @@ def string(v, limit):
     return v.strip()
 
 
+def recipients(value):
+    """Accept the original single receiver and keep each selected device once."""
+    if isinstance(value, str):
+        value = [value] if value else []
+    check(
+        isinstance(value, list)
+        and all(
+            isinstance(device, str)
+            and len(device) <= 120
+            and re.fullmatch(r"mobile_app_[a-z0-9_]+", device)
+            for device in value
+        ),
+        "Ungültiges Push-Ziel.",
+    )
+    return list(dict.fromkeys(value))
+
+
 def validate(d):
     t = {
         k: d.get(k)
@@ -59,7 +76,7 @@ def validate(d):
             "enabled",
         )
     }
-    for k, n in (("name", 64), ("group", 48), ("marker", 150), ("receiver", 120)):
+    for k, n in (("name", 64), ("group", 48), ("marker", 150)):
         t[k] = string(t[k], n)
     check(
         t["name"] and t["kind"] in ("web", "panel", "nextcloud", "reference"),
@@ -76,10 +93,7 @@ def validate(d):
     )
     check(t["kind"] != "panel" or t["marker"], "Textmerkmal der Anmeldeseite fehlt.")
     check(type(t["enabled"]) is bool, "Aktivierung fehlt.")
-    check(
-        not t["receiver"] or re.fullmatch(r"mobile_app_[a-z0-9_]+", t["receiver"]),
-        "Ungültiges Push-Ziel.",
-    )
+    t["receiver"] = recipients(t["receiver"])
     return t
 
 
@@ -116,12 +130,28 @@ class Monitor:
           ip TEXT, days INTEGER,error TEXT);
         CREATE INDEX IF NOT EXISTS times ON samples(id,ts);
         CREATE TABLE IF NOT EXISTS incidents(id TEXT, start INTEGER, end INTEGER, reason TEXT, gap INTEGER);
-        CREATE TABLE IF NOT EXISTS queue(id TEXT, topic TEXT, receiver TEXT, title TEXT, message TEXT,
-           tries INTEGER,due INTEGER, UNIQUE(id,topic));
         """)
+        # A retry belongs to exactly one device. Preserve existing pending messages.
+        if self.db.execute("PRAGMA user_version").fetchone()[0] == 0:
+            with self.db:
+                self.db.execute("BEGIN IMMEDIATE")
+                self.db.execute("""CREATE TABLE deliveries(
+                    seq INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT, topic TEXT,
+                    receiver TEXT, title TEXT, message TEXT, tries INTEGER,
+                    due INTEGER, UNIQUE(id,topic,receiver))""")
+                if self.db.execute(
+                    "SELECT 1 FROM sqlite_master WHERE type='table' AND name='queue'"
+                ).fetchone():
+                    self.db.execute("""INSERT INTO deliveries
+                        SELECT rowid,id,topic,receiver,title,message,tries,due FROM queue""")
+                    self.db.execute("DROP TABLE queue")
+                self.db.execute("ALTER TABLE deliveries RENAME TO queue")
+                self.db.execute("PRAGMA user_version=1")
         row = self.db.execute("SELECT data FROM state").fetchone()
         if row:
             self.data = json.loads(row[0])
+            for item in (self.settings, *self.targets.values()):
+                item["receiver"] = recipients(item["receiver"])
         else:
             self.data = {
                 "targets": {},
@@ -130,7 +160,7 @@ class Monitor:
                 "rounds": 0,
                 "stamp": 0,
             }
-            self.settings["receiver"] = receiver
+            self.settings["receiver"] = recipients(receiver)
             for name, kind, url, marker in [*seeds, *REFERENCES]:
                 self.save(
                     {
@@ -161,6 +191,12 @@ class Monitor:
         self.db.execute("INSERT INTO state VALUES (?)", (json.dumps(self.data),))
         self.db.commit()
 
+    def remove_unselected(self, key, old, selected):
+        self.db.executemany(
+            "DELETE FROM queue WHERE id=? AND receiver=?",
+            ((key, device) for device in set(old) - set(selected)),
+        )
+
     def update_settings(self, d):
         for k, lo, hi in (
             ("remind", 0, 8760),
@@ -173,17 +209,15 @@ class Monitor:
         ):
             number(d, k, lo, hi)
         check(d["urgent"] < d["warn"], "Die dringende Warnung muss später liegen.")
-        check(
-            isinstance(d.get("receiver"), str)
-            and (
-                not d["receiver"]
-                or re.fullmatch(r"mobile_app_[a-z0-9_]+", d["receiver"])
-            ),
-            "Ungültiges Push-Ziel.",
-        )
-        if self.settings["receiver"] != d["receiver"]:
-            self.db.execute("DELETE FROM queue WHERE id='site'")
-        self.settings.update({k: d[k] for k in DEFAULTS})
+        selected = recipients(d.get("receiver"))
+        self.remove_unselected("site", self.settings["receiver"], selected)
+        self.settings.update({k: d[k] for k in DEFAULTS if k != "receiver"})
+        self.settings["receiver"] = selected
+        if d.get("apply_all") is True:
+            for t in self.targets.values():
+                if t["kind"] != "reference":
+                    self.remove_unselected(t["id"], t["receiver"], selected)
+                    t["receiver"] = selected.copy()
 
     def save(self, d):
         cfg = validate(d)
@@ -208,8 +242,10 @@ class Monitor:
             )
             t = fresh()
             self.db.execute("DELETE FROM queue WHERE id=?", (key,))
-        if old and (old["receiver"] != cfg["receiver"] or not cfg["enabled"]):
+        if old and not cfg["enabled"]:
             self.db.execute("DELETE FROM queue WHERE id=?", (key,))
+        elif old:
+            self.remove_unselected(key, old["receiver"], cfg["receiver"])
         if old and old["enabled"] != cfg["enabled"]:
             if old["enabled"]:
                 t["paused_at"] = int(time.time())
@@ -307,10 +343,11 @@ class Monitor:
 
     def notify(self, t, title, msg, topic="incident"):
         key = t["id"] if t else "site"
-        receiver = t["receiver"] if t else self.settings["receiver"]
-        if receiver:
+        selected = t["receiver"] if t else self.settings["receiver"]
+        for receiver in selected:
             self.db.execute(
-                "INSERT OR REPLACE INTO queue VALUES(?,?,?,?,?,0,0)",
+                """INSERT OR REPLACE INTO queue
+                (id,topic,receiver,title,message,tries,due) VALUES(?,?,?,?,?,0,0)""",
                 (key, topic, receiver, title, msg),
             )
 

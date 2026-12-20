@@ -1,5 +1,10 @@
 # Änderungen
 
+## 0.2.0-beta.5
+
+- Für Standortmeldungen, neue Ziele und einzelne Dienste können mehrere Mobilgeräte ausgewählt werden. Bestehende Dienste behalten ihre Auswahl, bis die Übernahme für alle ausdrücklich bestätigt wird.
+- ServerPulse übernimmt bisherige Empfänger und ausstehende Nachrichten. Fehlgeschlagene Übergaben werden für jedes Gerät einzeln wiederholt. Testnachrichten zeigen an, für welche Geräte die Übergabe fehlgeschlagen ist.
+
 ## 0.2.0-beta.4
 
 - Bestätigte Störungen stehen an erster Stelle. Dienste mit einem ersten Fehlversuch folgen direkt dahinter. Nach der Erholung kehren sie an ihre bisherige Position zurück.

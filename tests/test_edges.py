@@ -24,7 +24,7 @@ def test_staggered_references(m):
 
 def test_pause_and_silent(m):
     t = active(m)
-    t["receiver"] = ""
+    t["receiver"] = []
     m.record(t, FAIL, NOW)
     m.record(t, FAIL, NOW + 60)
     assert t["alarm"] and not pop(m)

@@ -307,6 +307,51 @@ aside .hint {
 #alerts p {
   margin: 6px 0 12px;
 }
+#alerts h3 {
+  overflow-wrap: anywhere;
+}
+.devices {
+  min-width: 0;
+  margin: 0;
+  padding: 8px 12px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.devices legend {
+  font-weight: 600;
+  font-size: 13px;
+}
+.device-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+  gap: 6px;
+  max-height: 200px;
+  overflow: auto;
+  padding: 3px;
+}
+.device-list label {
+  display: flex;
+  align-items: center;
+  min-height: 42px;
+  padding: 8px;
+  border-radius: 7px;
+  border: 1px solid var(--line);
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.device-list label:has(:checked) {
+  background: #e8f5f1;
+  border-color: var(--green);
+}
+.device-list input[type="checkbox"] {
+  margin: 0 10px 0 0;
+  flex: none;
+  width: 17px;
+  height: 17px;
+}
+.devices .hint {
+  margin: 6px 3px 0;
+}
 .actions {
   justify-content: flex-end;
   flex-wrap: wrap;
@@ -584,13 +629,35 @@ dialog h3 {
             .replaceAll("_", " ")
             .toUpperCase()
         : "Push deaktiviert";
-    const options = (s) =>
-      opt("", "Push deaktiviert", s) +
-      [...new Set([...data.receivers, ...(s ? [s] : [])])]
-        .map((r) =>
-          opt(r, phone(r) + (data.receivers.includes(r) ? "" : " · fehlt"), s),
-        )
-        .join("");
+    const devices = (s) => (Array.isArray(s) ? s : s ? [s] : []);
+    const names = (s) => devices(s).map(phone).join(", ") || "Push deaktiviert";
+    function picker(title, value) {
+      const selected = devices(value);
+      const choices = [...new Set([...data.receivers, ...selected])];
+      return (
+        '<fieldset class="wide devices"><legend>' +
+        esc(title) +
+        '</legend><div class="device-list">' +
+        choices
+          .map(
+            (r) =>
+              '<label><input type="checkbox" name="receiver" value="' +
+              esc(r) +
+              '"' +
+              (selected.includes(r) ? " checked" : "") +
+              ">" +
+              esc(phone(r)) +
+              (data.receivers.includes(r) ? "" : " · fehlt") +
+              "</label>",
+          )
+          .join("") +
+        '</div><p class="hint">' +
+        (choices.length
+          ? "Mehrfachauswahl möglich. Ohne Auswahl bleibt Push aus."
+          : "Keine Mobilgeräte für Push eingerichtet.") +
+        "</p></fieldset>"
+      );
+    }
     const notice = (s, k = "warn") =>
       '<div class="notice ' + k + '">' + esc(s) + "</div>";
     function toast(s) {
@@ -702,15 +769,15 @@ dialog h3 {
       if (!data.ready) issues.push("Home Assistant ist noch nicht verbunden.");
       const missing = [
         ...new Set(
-          [data.settings.receiver, ...ts.map((t) => t.receiver)].filter(
-            (r) => r && !data.receivers.includes(r),
-          ),
+          [data.settings.receiver, ...services.map((t) => t.receiver)]
+            .flatMap(devices)
+            .filter((r) => r && !data.receivers.includes(r)),
         ),
       ];
       if (missing.length)
         issues.push("Empfänger fehlt · " + missing.map(phone).join(", "));
       $("stamp").textContent =
-        "Stand " + when(data.now) + " · " + data.zone + " · v0.2.0-beta.4";
+        "Stand " + when(data.now) + " · " + data.zone + " · v0.2.0-beta.5";
       $("issues").innerHTML = issues.map((x) => notice(x)).join("");
       const alarms = services.filter((t) => t.alarm);
       $("incidents").innerHTML =
@@ -759,28 +826,44 @@ dialog h3 {
         refs.map((t) => row(t, true)).join("");
       $("alerts").innerHTML =
         "<h3>" +
-        esc(phone(data.settings.receiver)) +
+        esc(names(data.settings.receiver)) +
         '</h3><p class="hint">Standortmeldungen · ' +
         data.pending.length +
         " ausstehend</p>" +
         data.pending
-          .map((p) => notice(p.title + " · " + p.tries + " Versuche"))
+          .map((p) =>
+            notice(
+              p.title +
+                " · " +
+                phone(p.receiver) +
+                " · " +
+                p.tries +
+                " Versuche",
+            ),
+          )
           .join("") +
         '<button id="push">Testnachricht senden</button>';
-      $("push").onclick = async () => {
+      $("push").onclick = async (event) => {
+        const selected = devices(data.settings.receiver);
+        const button = event.currentTarget;
         if (
-          data.settings.receiver &&
-          confirm(
-            "Testnachricht an " + phone(data.settings.receiver) + " senden?",
-          )
+          selected.length &&
+          confirm("Testnachricht an " + names(selected) + " senden?")
         ) {
+          button.disabled = true;
           try {
-            await call("push", { receiver: data.settings.receiver });
-            toast("An Home Assistant übergeben.");
+            const { failed } = await call("push", { receiver: selected });
+            toast(
+              failed.length
+                ? "Übergabe fehlgeschlagen für " + names(failed)
+                : "An Home Assistant übergeben für " + names(selected),
+            );
           } catch (e) {
             toast(e.message);
+          } finally {
+            button.disabled = false;
           }
-        } else if (!data.settings.receiver) prefs();
+        } else if (!selected.length) prefs();
       };
     }
     async function refresh() {
@@ -826,6 +909,15 @@ dialog h3 {
           '</div><div class="actions"><button class="primary">Speichern</button></div></form>',
       );
       const f = $("content").querySelector("form");
+      const devicePicker = f.querySelector(".devices");
+      const kind = f.querySelector('[name="kind"]');
+      if (kind) {
+        kind.onchange = () => {
+          devicePicker.hidden = kind.value === "reference";
+          $("siteHint").hidden = !devicePicker.hidden;
+        };
+        kind.onchange();
+      }
       f.onsubmit = async (ev) => {
         ev.preventDefault();
         const submit = f.querySelector("button.primary");
@@ -835,8 +927,13 @@ dialog h3 {
         $("error").textContent = "";
         try {
           const d = id ? { id } : {};
+          if (devicePicker) d.receiver = [];
           // Home Assistant's shadow DOM form.elements iterator throws.
           for (const el of f.querySelectorAll("input[name], select[name]")) {
+            if (el.name === "receiver") {
+              if (!devicePicker.hidden && el.checked) d.receiver.push(el.value);
+              continue;
+            }
             d[el.name] =
               el.type === "number"
                 ? el.valueAsNumber
@@ -844,6 +941,14 @@ dialog h3 {
                   ? el.checked
                   : el.value;
           }
+          if (
+            d.apply_all &&
+            !confirm(
+              "Empfänger für alle bestehenden Dienste ersetzen?\n" +
+                names(d.receiver),
+            )
+          )
+            return;
           await call(action, d);
           if (f.isConnected) $("modal").close();
           await refresh();
@@ -888,10 +993,9 @@ dialog h3 {
           field("marker", "Textmerkmal", t.marker) +
           field("interval", "Intervall in Sekunden", t.interval, "number") +
           field("timeout", "Zeitlimit in Sekunden", t.timeout, "number") +
-          field("group", "Gruppe (optional)", t.group) +
-          '<label>Push-Empfänger<select name="receiver">' +
-          options(t.receiver) +
-          "</select></label>" +
+          field("group", "Gruppe (optional)", t.group, "text", true) +
+          picker("Push-Empfänger", t.receiver) +
+          '<p class="hint wide" id="siteHint" hidden>Referenzen verwenden die Empfänger für Standortmeldungen.</p>' +
           '<label class="wide"><input name="enabled" type="checkbox" ' +
           (t.enabled ? "checked" : "") +
           '>Prüfungen aktivieren</label><p class="hint wide">Nur bestätigte Zuordnungen gruppieren. Weiterleitungen werden abgelehnt.</p>',
@@ -903,9 +1007,8 @@ dialog h3 {
       const s = data.settings;
       form(
         "Einstellungen",
-        '<label class="wide">Standortmeldungen und neue Ziele<select name="receiver">' +
-          options(s.receiver) +
-          "</select></label>" +
+        picker("Standortmeldungen und neue Ziele", s.receiver) +
+          '<label class="wide"><input type="checkbox" name="apply_all">Empfänger auch für alle bestehenden Dienste ersetzen</label>' +
           Object.entries({
             confirm: "Fehler bis Alarm",
             stale: "Intervalle bis unbekannt",
@@ -955,8 +1058,8 @@ dialog h3 {
             pair(
               "Empfänger",
               t.kind === "reference"
-                ? phone(data.settings.receiver)
-                : phone(t.receiver),
+                ? names(data.settings.receiver)
+                : names(t.receiver),
             ) +
             '<div class="actions"><button id="edit">Bearbeiten</button><button id="toggle" class="primary">' +
             (t.enabled ? "Pausieren" : "Aktivieren") +

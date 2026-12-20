@@ -7,7 +7,7 @@ from zoneinfo import ZoneInfo
 
 import aiohttp
 
-from .model import check
+from .model import check, recipients
 from .probe import probe
 
 LOG = logging.getLogger("monitor")
@@ -54,22 +54,22 @@ class Runtime:
     async def dispatch(self):
         m = self.m
         now = int(time.time())
-        for row in m.rows("SELECT rowid,* FROM queue WHERE due<=? ORDER BY rowid", now):
+        for row in m.rows("SELECT * FROM queue WHERE due<=? ORDER BY seq", now):
             t = m.targets.get(row["id"])
             if t and (not t["enabled"] or m.maintenance(t, now) or m.data["site"]):
                 continue
-            if not m.rows("SELECT 1 FROM queue WHERE rowid=?", row["rowid"]):
+            if not m.rows("SELECT 1 FROM queue WHERE seq=?", row["seq"]):
                 continue
             try:
                 await self.ha.push(row["receiver"], row["title"], row["message"])
             except (aiohttp.ClientError, TimeoutError, RuntimeError, ValueError):
                 delay = min(3600, 15 * 2 ** min(8, row["tries"]))
                 m.db.execute(
-                    "UPDATE queue SET tries=tries+1,due=? WHERE rowid=?",
-                    (now + delay, row["rowid"]),
+                    "UPDATE queue SET tries=tries+1,due=? WHERE seq=?",
+                    (now + delay, row["seq"]),
                 )
             else:
-                m.db.execute("DELETE FROM queue WHERE rowid=?", (row["rowid"],))
+                m.db.execute("DELETE FROM queue WHERE seq=?", (row["seq"],))
             m.commit()
 
     def cleanup(self):
@@ -105,7 +105,9 @@ class Runtime:
             and all(
                 not m.stale(t, now) and not m.maintenance(t, now) for t in m.refs()
             ),
-            "pending": m.rows("SELECT title,tries,due FROM queue"),
+            "pending": m.rows(
+                "SELECT receiver,title,tries,due FROM queue ORDER BY seq"
+            ),
             "health": list(self.health.values()),
             "ready": self.ha.ready,
             "now": now,
@@ -123,8 +125,9 @@ class Runtime:
             check(key in m.targets, "Ziel nicht gefunden.")
             t = m.targets[key]
         if action in ("save", "settings", "push"):
+            selected = recipients(d.get("receiver"))
             check(
-                not d.get("receiver") or d["receiver"] in self.ha.receivers,
+                all(device in self.ha.receivers for device in selected),
                 "Push-Ziel ist nicht eingerichtet.",
             )
         if action == "save":
@@ -154,15 +157,24 @@ class Runtime:
             self.running[key] = asyncio.create_task(probe(t))
             return await self.running[key]
         elif action == "push":
-            check(d.get("receiver"), "Empfänger auswählen.")
-            try:
-                await self.ha.push(
-                    d["receiver"],
-                    "Test · ServerPulse",
-                    "Dies ist eine Testnachricht. Keine Störung.",
-                )
-            except (RuntimeError, TimeoutError, aiohttp.ClientError):
-                raise ValueError("Testübergabe fehlgeschlagen.") from None
+            check(selected, "Empfänger auswählen.")
+            results = await asyncio.gather(
+                *(
+                    self.ha.push(
+                        device,
+                        "Test · ServerPulse",
+                        "Dies ist eine Testnachricht. Keine Störung.",
+                    )
+                    for device in selected
+                ),
+                return_exceptions=True,
+            )
+            failed = [
+                device
+                for device, result in zip(selected, results, strict=True)
+                if isinstance(result, BaseException)
+            ]
+            return {"failed": failed}
         else:
             raise ValueError("Unbekannte Aktion.")
         m.commit()

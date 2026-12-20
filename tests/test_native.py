@@ -59,7 +59,7 @@ async def test_worker(tmp_path, monkeypatch):
     await again.start()
     try:
         state = await again.request("state", {}, [], "Europe/Berlin")
-        assert len(state["targets"]) == 7 and state["settings"]["receiver"] == PHONE
+        assert len(state["targets"]) == 7 and state["settings"]["receiver"] == [PHONE]
     finally:
         await again.stop()
 
@@ -115,7 +115,12 @@ def native(monkeypatch):
     )
     registry = MagicMock()
     registry.async_entries_for_config_entry.return_value = []
-    module("homeassistant.helpers", device_registry=registry, entity_registry=registry)
+    module(
+        "homeassistant.helpers",
+        device_registry=registry,
+        entity_registry=registry,
+        config_validation=types.SimpleNamespace(multi_select=lambda options: list),
+    )
     module(
         "homeassistant.const",
         Platform=types.SimpleNamespace(SENSOR="sensor", BINARY_SENSOR="binary_sensor"),
@@ -174,8 +179,8 @@ async def test_lifecycle_and_entities(native, tmp_path):
     config = flow.ServerPulseFlow()
     config.hass = hass
     form = await config.async_step_user()
-    assert form["data_schema"]({}) == {"receiver": PHONE}
-    result = await config.async_step_user({"receiver": PHONE})
+    assert form["data_schema"]({}) == {"receiver": [PHONE]}
+    result = await config.async_step_user({"receiver": [PHONE]})
     assert result["title"] == "ServerPulse"
     entry = MagicMock()
     entry.entry_id = "lab"

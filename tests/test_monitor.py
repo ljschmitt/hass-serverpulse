@@ -38,7 +38,7 @@ def test_defaults(m):
     assert len(m.targets) == 8 and not any(
         t["enabled"] or t["group"] for t in m.targets.values()
     )
-    assert all(t["receiver"] == PHONE for t in m.targets.values())
+    assert all(t["receiver"] == [PHONE] for t in m.targets.values())
     assert {t["name"] for t in m.targets.values() if t["kind"] == "reference"} == {
         "Cloudflare",
         "Google",
@@ -156,7 +156,7 @@ def test_restore(tmp_path):
     m = Monitor(dest)
     assert not pop(m)
     t = m.targets[key]
-    assert t["alarm"] == NOW and t["receiver"] == PHONE
+    assert t["alarm"] == NOW and t["receiver"] == [PHONE]
     m.record(t, OK, NOW + 500)
     q = pop(m)
     assert len(q) == 1 and "etwa" in q[0]["message"]

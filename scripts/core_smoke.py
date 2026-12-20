@@ -43,7 +43,7 @@ async def run():
         hass.config_entries = MagicMock()
         hass.config_entries.async_entries.return_value = []
         form = await flow.async_step_user()
-        assert form["data_schema"]({}) == {"receiver": ""}
+        assert form["data_schema"]({}) == {"receiver": []}
         assert integration.manage._ws_schema(
             {"type": DOMAIN + "/manage", "action": "state", "data": {}, "id": 1}
         )

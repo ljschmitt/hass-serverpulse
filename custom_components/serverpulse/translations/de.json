@@ -4,7 +4,7 @@
     "step": {
       "user": {
         "title": "ServerPulse",
-        "description": "Alle Ziele starten pausiert. Verwalte sie später in der Seitenleiste unter ServerPulse. Der Empfänger gilt für Standortmeldungen und als Vorgabe für neue Ziele.",
+        "description": "Alle Ziele starten pausiert. Wähle die Mobilgeräte für Standortmeldungen und neue Ziele. Ohne Auswahl bleibt Push deaktiviert. Die Empfänger lassen sich später in ServerPulse pro Dienst ändern.",
         "data": {
           "receiver": "Push-Empfänger"
         }
