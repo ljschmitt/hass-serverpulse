@@ -1,5 +1,11 @@
 # Änderungen
 
+## 0.2.0-beta.4
+
+- Bestätigte Störungen stehen an erster Stelle. Dienste mit einem ersten Fehlversuch folgen direkt dahinter. Nach der Erholung kehren sie an ihre bisherige Position zurück.
+- Die vier Kacheln filtern die Diensteliste per Klick, Touch oder Tastatur. Ein Häkchen kennzeichnet die Auswahl.
+- Status und Gruppe lassen sich kombinieren. Die Filter bleiben bei der automatischen Aktualisierung erhalten. Warnungen und Referenzziele sind immer sichtbar.
+
 ## 0.2.0-beta.3
 
 - Speichern im Home-Assistant-Panel funktioniert wieder für Einstellungen, Ziele und Wartungsfenster. Das Panel liest die Eingabefelder direkt aus.

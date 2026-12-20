@@ -1,9 +1,96 @@
 import os
+import time
 
 from conftest import PHONE, FakeHA
-from playwright.async_api import async_playwright
+from playwright.async_api import async_playwright, expect
 
 from custom_components.serverpulse.runtime import Runtime
+
+
+async def test_status_filters(m):
+    rt = Runtime(m, FakeHA())
+    rt.ha.receivers = [PHONE]
+    now = int(time.time())
+    services = [t for t in m.targets.values() if t["kind"] != "reference"]
+    for t in services[:4]:
+        t.update(enabled=True, last=now)
+    services[0].update(group="Lab")
+    services[1].update(alarm=now)
+    services[3].update(fail=1)
+    services[4].update(group="Lab")
+    actions = []
+
+    def command(msg):
+        actions.append(msg["action"])
+        return rt.state()
+
+    async with async_playwright() as pw:
+        browser = await pw.chromium.launch(
+            channel=os.getenv("BROWSER_CHANNEL", "chrome")
+        )
+        page = await browser.new_page(
+            viewport={"width": 1280, "height": 850}, has_touch=True
+        )
+        await page.clock.install()
+        await page.expose_function("manage", command)
+        await page.set_content(
+            "<style>body{margin:0}</style><serverpulse-panel></serverpulse-panel>"
+        )
+        await page.add_script_tag(
+            path="custom_components/serverpulse/frontend/panel.js", type="module"
+        )
+        await page.evaluate("""async()=>{await customElements.whenDefined("serverpulse-panel");
+        document.querySelector("serverpulse-panel").hass={callWS:window.manage}}""")
+        summary = page.locator("#summary")
+        rows = page.locator("#services .row b")
+        counts = summary.locator("b")
+        await expect(counts).to_have_text(["6", "2", "1", "2"])
+        await expect(rows).to_have_text(
+            ["Server", "Blog", "Plesk", "Shop", "Site", "Cloud"]
+        )
+        services[3].update(fail=0)
+        await page.clock.fast_forward(15000)
+        await expect(counts).to_have_text(["6", "3", "1", "2"])
+        await expect(rows).to_have_text(
+            ["Server", "Plesk", "Shop", "Blog", "Site", "Cloud"]
+        )
+        await summary.get_by_text("Offene Vorfälle").click()
+        await expect(rows).to_have_text(["Server"])
+        await page.locator("#filter").select_option("Lab")
+        await expect(counts).to_have_text(["2", "1", "0", "1"])
+        await expect(rows).to_have_count(0)
+        await expect(page.locator(".empty")).to_contain_text("Keine offenen Vorfälle")
+        assert await page.locator("#incidents .notice").count() == 1
+        m.data["site"] = now
+        await page.clock.fast_forward(15000)
+        await expect(page.locator(".empty")).to_contain_text("Vorfall am Messstandort")
+        await expect(counts).to_have_text(["2", "1", "1", "1"])
+        m.data["site"] = None
+        available = summary.get_by_role("button", name="Verfügbar")
+        await available.press("Enter")
+        await expect(rows).to_have_text(["Plesk"])
+        services[4].update(enabled=True, last=now)
+        await page.clock.fast_forward(15000)
+        await expect(rows).to_have_text(["Plesk", "Site"])
+        await expect(available).to_be_focused()
+        await expect(available).to_have_attribute("aria-pressed", "true")
+        await page.locator("#filter").select_option("")
+        await expect(rows).to_have_count(4)
+        await page.set_viewport_size({"width": 360, "height": 780})
+        paused = summary.get_by_role("button", name="Pausiert")
+        await paused.tap()
+        await expect(rows).to_have_text(["Cloud"])
+        await expect(page.locator("#references .row")).to_have_count(2)
+        assert await page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        await page.screenshot(path="build/filter-mobile.png", full_page=True)
+        await paused.press("Space")
+        await expect(rows).to_have_count(6)
+        await available.click()
+        await summary.get_by_text("Dienste", exact=True).click()
+        await expect(rows).to_have_count(6)
+        await expect(summary.locator('[aria-pressed="true"]')).to_have_count(1)
+        assert set(actions) == {"state"}
+        await browser.close()
 
 
 async def test_screen(m):

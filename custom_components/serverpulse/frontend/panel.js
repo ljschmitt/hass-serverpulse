@@ -159,7 +159,33 @@ main {
   margin: 18px 0 25px;
 }
 .metric {
+  position: relative;
+  text-align: left;
+  font-weight: 400;
   padding: 18px 22px;
+}
+.metric:hover {
+  border-color: var(--green);
+}
+.metric[aria-pressed="true"] {
+  background: #e8f5f1;
+  border-color: var(--green);
+  box-shadow: inset 0 0 0 1px var(--green);
+  color: #065246;
+}
+.metric[aria-pressed="true"] span {
+  color: inherit;
+}
+.metric[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  right: 18px;
+  bottom: 23px;
+  width: 6px;
+  height: 12px;
+  border: solid var(--green);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
 }
 .metric b {
   display: block;
@@ -485,7 +511,7 @@ dialog h3 {
       </div>
       <div id="issues" aria-live="polite"></div>
       <div id="incidents"></div>
-      <div id="summary"></div>
+      <div id="summary" role="group" aria-label="Dienste nach Status filtern"></div>
       <div class="layout">
         <section>
           <div class="title">
@@ -616,6 +642,58 @@ dialog h3 {
         "</button>"
       );
     }
+    let activeFilter = "all";
+    const filters = {
+      all: ["Dienste", () => true],
+      available: ["Verfügbar", (t) => t.status === "Verfügbar"],
+      incidents: ["Offene Vorfälle", (t) => !!t.alarm],
+      paused: ["Pausiert", (t) => !t.enabled],
+    };
+    const buttons = new Map();
+    for (const [key, [label]] of Object.entries(filters)) {
+      const button = document.createElement("button");
+      button.className = "card metric";
+      button.setAttribute("aria-controls", "services");
+      button.innerHTML = "<span>" + label + "</span> <b></b>";
+      button.onclick = () => {
+        activeFilter = activeFilter === key ? "all" : key;
+        renderServices();
+      };
+      buttons.set(key, button);
+      $("summary").append(button);
+    }
+    function priority(t) {
+      if (t.alarm) return 2;
+      return t.status === "Verdacht" ? 1 : 0;
+    }
+    function renderServices() {
+      if (!data) return;
+      const group = $("filter").value;
+      const services = data.targets.filter(
+        (t) => t.kind !== "reference" && (!group || t.group === group),
+      );
+      let visible;
+      for (const [key, button] of buttons) {
+        const matches = services.filter(filters[key][1]);
+        const selected = key === activeFilter;
+        if (selected) visible = matches;
+        const site = key === "incidents" && data.site ? 1 : 0;
+        button.querySelector("b").textContent = matches.length + site;
+        button.setAttribute("aria-pressed", String(selected));
+      }
+      let empty = "Keine Dienste für diesen Filter.";
+      if (!services.length) empty = "Keine Dienste eingerichtet.";
+      if (activeFilter === "incidents")
+        empty = data.site
+          ? "Vorfall am Messstandort. Keine offenen Dienstvorfälle in dieser Auswahl."
+          : "Keine offenen Vorfälle in dieser Auswahl.";
+      $("services").innerHTML =
+        '<div class="cols"><span>Dienst</span><span>Zustand</span><span>Antwortzeit</span><span>Letzte Prüfung</span></div>' +
+        (visible
+          .sort((a, b) => priority(b) - priority(a))
+          .map((t) => row(t))
+          .join("") || '<p class="empty">' + empty + "</p>");
+    }
     function render() {
       const ts = data.targets,
         services = ts.filter((t) => t.kind !== "reference"),
@@ -632,7 +710,7 @@ dialog h3 {
       if (missing.length)
         issues.push("Empfänger fehlt · " + missing.map(phone).join(", "));
       $("stamp").textContent =
-        "Stand " + when(data.now) + " · " + data.zone + " · v0.2.0-beta.3";
+        "Stand " + when(data.now) + " · " + data.zone + " · v0.2.0-beta.4";
       $("issues").innerHTML = issues.map((x) => notice(x)).join("");
       const alarms = services.filter((t) => t.alarm);
       $("incidents").innerHTML =
@@ -665,35 +743,13 @@ dialog h3 {
             ),
           )
           .join("");
-      const metrics = [
-        ["Dienste", services.length],
-        ["Verfügbar", services.filter((t) => t.status === "Verfügbar").length],
-        ["Offene Vorfälle", alarms.length + Number(!!data.site)],
-        ["Pausiert", services.filter((t) => !t.enabled).length],
-      ];
-      $("summary").innerHTML = metrics
-        .map(
-          ([n, v]) =>
-            '<div class="card metric"><span>' +
-            n +
-            "</span><b>" +
-            v +
-            "</b></div>",
-        )
-        .join("");
       const g = $("filter").value;
       $("filter").innerHTML =
         opt("", "Alle Gruppen", g) +
         [...new Set(services.map((t) => t.group).filter(Boolean))]
           .map((x) => opt(x, x, g))
           .join("");
-      $("services").innerHTML =
-        '<div class="cols"><span>Dienst</span><span>Zustand</span><span>Antwortzeit</span><span>Letzte Prüfung</span></div>' +
-        (services
-          .filter((t) => !$("filter").value || t.group === $("filter").value)
-          .sort((a, b) => Number(!!b.alarm) - Number(!!a.alarm))
-          .map((t) => row(t))
-          .join("") || '<p class="empty">Keine Dienste eingerichtet.</p>');
+      renderServices();
       $("references").innerHTML =
         '<p class="hint">' +
         (data.complete
@@ -988,7 +1044,7 @@ dialog h3 {
     $("close").onclick = () => $("modal").close();
     $("prefs").onclick = () => data && prefs();
     $("add").onclick = () => data && edit();
-    $("filter").onchange = render;
+    $("filter").onchange = renderServices;
     root.addEventListener("click", (ev) => {
       const el = ev.target.closest("[data-id]");
       if (el) detail(data.targets.find((t) => t.id === el.dataset.id));
