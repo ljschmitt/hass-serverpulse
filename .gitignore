@@ -1,0 +1,13 @@
+.venv/
+build/
+*.zip
+*.sqlite*
+*.png
+!custom_components/*/brand/*.png
+**/serverpulse_profile.json
+**/*_monitor_profile.json
+.env
+AGENTS.md
+__pycache__/
+.pytest_cache/
+.ruff_cache/

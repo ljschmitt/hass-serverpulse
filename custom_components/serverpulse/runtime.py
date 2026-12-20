@@ -1,0 +1,169 @@
+import asyncio
+import inspect
+import logging
+import time
+from datetime import datetime
+from zoneinfo import ZoneInfo
+
+import aiohttp
+
+from .model import check
+from .probe import probe
+
+LOG = logging.getLogger("monitor")
+
+
+class Runtime:
+    def __init__(self, m, ha):
+        self.m = m
+        self.ha = ha
+        self.running = {}
+        self.health = {}
+
+    async def measure(self, t, refs):
+        r = await probe(t)
+        now = int(time.time())
+        if refs:
+            await asyncio.gather(*refs, return_exceptions=True)
+        if self.m.targets.get(t["id"]) is t:
+            self.m.record(t, r, now)
+            self.m.commit()
+
+    def finished(self, task):
+        if not task.cancelled() and task.exception():
+            LOG.error("Messung nicht abgeschlossen")
+            self.health["probe"] = "Fehler im Prüflauf"
+
+    def schedule(self, now):
+        m = self.m
+        m.tick(now)
+        self.running = {k: v for k, v in self.running.items() if not v.done()}
+        refs = []
+        for t in sorted(m.targets.values(), key=lambda x: x["kind"] != "reference"):
+            key = t["id"]
+            if not t["enabled"]:
+                continue
+            if key not in self.running and t["next"] <= now:
+                t["next"] = now + t["interval"]
+                task = asyncio.create_task(self.measure(t, tuple(refs)))
+                self.running[key] = task
+                task.add_done_callback(self.finished)
+            if t["kind"] == "reference" and key in self.running:
+                refs.append(self.running[key])
+
+    async def dispatch(self):
+        m = self.m
+        now = int(time.time())
+        for row in m.rows("SELECT rowid,* FROM queue WHERE due<=? ORDER BY rowid", now):
+            t = m.targets.get(row["id"])
+            if t and (not t["enabled"] or m.maintenance(t, now) or m.data["site"]):
+                continue
+            if not m.rows("SELECT 1 FROM queue WHERE rowid=?", row["rowid"]):
+                continue
+            try:
+                await self.ha.push(row["receiver"], row["title"], row["message"])
+            except (aiohttp.ClientError, TimeoutError, RuntimeError, ValueError):
+                delay = min(3600, 15 * 2 ** min(8, row["tries"]))
+                m.db.execute(
+                    "UPDATE queue SET tries=tries+1,due=? WHERE rowid=?",
+                    (now + delay, row["rowid"]),
+                )
+            else:
+                m.db.execute("DELETE FROM queue WHERE rowid=?", (row["rowid"],))
+            m.commit()
+
+    def cleanup(self):
+        self.m.prune(time.time())
+        self.m.commit()
+
+    async def loop(self, name, func, delay):
+        while True:
+            try:
+                if inspect.iscoroutinefunction(func):
+                    await func()
+                else:
+                    func()
+                self.health.pop(name, None)
+            except Exception:  # noqa: BLE001 - isolate workers, omit potentially sensitive exception text
+                self.health[name] = f"{name} nicht bereit"
+                LOG.warning("%s nicht bereit", name)
+                if name == "Home Assistant":
+                    self.ha.ready = False
+                await asyncio.sleep(5)
+            await asyncio.sleep(delay)
+
+    def state(self):
+        m = self.m
+        now = int(time.time())
+        return {
+            "targets": [dict(t, status=m.status(t, now)) for t in m.targets.values()],
+            "settings": m.settings,
+            "receivers": self.ha.receivers,
+            "zone": self.ha.zone,
+            "site": m.data["site"],
+            "complete": len(m.refs()) == 2
+            and all(
+                not m.stale(t, now) and not m.maintenance(t, now) for t in m.refs()
+            ),
+            "pending": m.rows("SELECT title,tries,due FROM queue"),
+            "health": list(self.health.values()),
+            "ready": self.ha.ready,
+            "now": now,
+        }
+
+    async def action(self, action, d):
+        check(isinstance(d, dict), "Eingabedaten fehlen.")
+        m = self.m
+        key = d.get("id")
+        if action == "state":
+            return self.state()
+        if action == "history":
+            return m.history(key)
+        if action in ("delete", "maintenance", "test", "toggle"):
+            check(key in m.targets, "Ziel nicht gefunden.")
+            t = m.targets[key]
+        if action in ("save", "settings", "push"):
+            check(
+                not d.get("receiver") or d["receiver"] in self.ha.receivers,
+                "Push-Ziel ist nicht eingerichtet.",
+            )
+        if action == "save":
+            key = m.save(d)
+        elif action == "toggle":
+            m.save(dict(t, enabled=not t["enabled"]))
+        elif action == "settings":
+            m.update_settings(d)
+        elif action == "delete":
+            m.delete(key)
+        elif action == "maintenance":
+
+            def epoch(value):
+                return int(
+                    datetime.fromisoformat(value)
+                    .replace(tzinfo=ZoneInfo(self.ha.zone))
+                    .timestamp()
+                )
+
+            m.schedule(key, d.get("group"), epoch(d["start"]), epoch(d["end"]))
+        elif action == "test":
+            check(t["enabled"], "Ziel vor einem Test ausdrücklich aktivieren.")
+            check(
+                key not in self.running or self.running[key].done(),
+                "Prüfung läuft bereits.",
+            )
+            self.running[key] = asyncio.create_task(probe(t))
+            return await self.running[key]
+        elif action == "push":
+            check(d.get("receiver"), "Empfänger auswählen.")
+            try:
+                await self.ha.push(
+                    d["receiver"],
+                    "Test · ServerPulse",
+                    "Dies ist eine Testnachricht. Keine Störung.",
+                )
+            except (RuntimeError, TimeoutError, aiohttp.ClientError):
+                raise ValueError("Testübergabe fehlgeschlagen.") from None
+        else:
+            raise ValueError("Unbekannte Aktion.")
+        m.commit()
+        return {"id": key}

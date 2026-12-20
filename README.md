@@ -1,0 +1,68 @@
+# ServerPulse
+
+Lokale Beta 0.2.0-beta.2 für Home Assistant Core ab 2026.12.0. Die Integration überwacht von Home Assistant aus öffentliche HTTP- und HTTPS-Dienste, Plesk, Nextcloud und TLS-Zertifikate. Sie misst die Erreichbarkeit, keine Betriebssystemlaufzeit. Der Code ist für den Marketplace vorbereitet. Eine Veröffentlichung, ein Eintrag im Standardkatalog und ein Test auf einer produktiven Installation stehen aus.
+
+## Aufbau und Installation
+
+Die Repository-Wurzel enthält `hacs.json`, `Version` und genau eine Integration unter `custom_components/serverpulse`. Das Panel und die Dashboard-Karte sind enthalten. Ein eigener Container, ein Broker oder ein Zugriffstoken sind nicht erforderlich.
+
+1. Vor dem Test ein Backup erstellen. Eine getrennte HA-Testinstanz verwenden. Das lokale ZIP wird in das Konfigurationsverzeichnis entpackt, sodass `custom_components/serverpulse/manifest.json` direkt unterhalb dieses Verzeichnisses liegt. Keine bestehende Konfiguration überschreiben. Das ZIP ist kein Home-Assistant-Backup.
+2. Der Quellcode liegt im privaten [ServerPulse-Repository](https://github.com/ljschmitt/hass-serverpulse). Nach einer öffentlichen Freigabe ist die Installation über den Marketplace als benutzerdefiniertes Repository der Kategorie **Integration** vorgesehen.
+3. Home Assistant neu starten. Unter **Einstellungen → Geräte & Dienste → Integration hinzufügen** nach **ServerPulse** suchen. Den Empfänger für Standortmeldungen und neue Ziele auswählen. Ein Strich steht für deaktivierten Push. Der erste Start erzeugt ausschließlich pausierte Ziele.
+4. Über **ServerPulse** in der Seitenleiste die Ziele kontrollieren. Die Verwaltung setzt ein aktives Administratorkonto voraus. Das Panel verwendet die authentifizierte Home-Assistant-WebSocket-Verbindung. Für die spätere Verwaltung ist keine Änderung an YAML erforderlich.
+5. Die optionale Dashboard-Karte wird wie bei der Anycubic-Integration mitgeliefert. Unter **Einstellungen → Dashboards → Ressourcen** die URL `/serverpulse-card.js` als **JavaScript-Modul** eintragen. Im Dashboard eine manuelle Karte hinzufügen.
+
+```yaml
+type: custom:serverpulse-card
+title: ServerPulse
+show_references: false
+```
+
+Die Karte findet die Statussensoren automatisch. Optional begrenzt eine Liste unter `entities` die Anzeige auf ausgewählte Statussensoren. Sie zeigt Vorfälle zuerst und öffnet beim Antippen den HA-Detaildialog. Sie hat keine Verwaltungsfunktionen. Zugriff und Sichtbarkeit der Sensoren folgen den in HA vergebenen Rechten.
+
+## Entitäten und Automationen
+
+Jedes Ziel erhält ein eigenes Gerät mit dauerhaftem internem Schlüssel. Der sichtbare Gerätename folgt dem Zielnamen. Bei einer Umbenennung bleiben die eindeutigen Kennungen erhalten. Die konkreten Entitäts-IDs vergibt Home Assistant beim Anlegen. Sie können bei Namenskonflikten oder individuellen Umbenennungen abweichen.
+
+| Entität am Gerät | Typ | Bedeutung |
+|---|---|---|
+| Status | Sensor | Verfügbar, Verdacht, Störung, Pausiert, Wartung, Unbekannt oder Standort unklar |
+| Response time | Sensor in ms | Dauer der letzten Prüfung |
+| Last check | Zeitstempel | Letzte abgeschlossene Messung |
+| Last success | Zeitstempel | Letzte erfolgreiche Prüfung außerhalb der Wartung |
+| Certificate expiry | Sensor in Tagen | Restlaufzeit des Zertifikats, nur für HTTPS |
+| Problem | Binärsensor der Geräteklasse Problem | Bestätigter Dienstvorfall. Bei Referenzen zeigt er einen fehlgeschlagenen Test an. |
+
+Das übergeordnete Gerät hat zwei weitere Entitäten. **Connection problem** zeigt einen gemeinsamen Ausfall an und bleibt ohne zwei aktuelle Referenzen unbekannt. **Pending notifications** zählt die ausstehenden Meldungen. Bei acht HTTPS-Zielen entstehen insgesamt 41 Sensoren und neun Binärsensoren.
+
+Für eine eigene Automation am Zielgerät den Auslöser **Problem** und den Wechsel auf **Ein** verwenden. Bei aktiver integrierter Push-Funktion können zusätzliche Automationen doppelte Meldungen erzeugen. Das Statusattribut `reason` liefert den Grund. Weitere Attribute sind `target_ip`, `http_status`, `incident_since`, `last_check`, `response_ms` und `tls_warning`. Der Standort kann bei fehlender Internetverbindung selbst keinen externen Push garantieren.
+
+## Konfiguration und Grenzen
+
+Die neutrale Fassung startet mit zwei pausierten Referenzvorschlägen für Cloudflare und Google. Ein optionales lokales Profil namens `serverpulse_profile.json` im Konfigurationsverzeichnis liefert den vorgeschlagenen Empfänger und weitere Ziele bei der ersten Einrichtung. Die Datei enthält private Informationen und gehört weder in das Repository noch in Fehlerberichte. Bestehende Ziele werden beim Update aus der Datenbank geladen. Nach der Einrichtung kann das Profil separat gesichert und aus dem Konfigurationsverzeichnis entfernt werden.
+
+- Nur freigegebene Ziele aktivieren. Vor einem Umzug Ziel-IP prüfen und nur bestätigte Zuordnungen gruppieren. Referenzen aus zwei unabhängigen Netzen wählen. Bei Status 301 oder 302 die endgültige URL direkt eintragen. Alle Redirects sind gesperrt. URLs mit Zugangsdaten, Parametern oder Fragmenten und interne IP-Adressen sind unzulässig. Inhaltstests lesen bis zu 256 KiB. Keine geheimen Texte als Prüfmerkmal eintragen.
+- Beim Plesk-Profil das Textmerkmal der echten Loginseite kontrollieren. Das Nextcloud-Profil wertet Installation, Wartung und Upgradebedarf aus. Es prüft weder Benutzeranmeldung noch Synchronisation. Manuelle Tests aktiver Ziele verändern weder Alarmzähler noch Historie.
+- Standardmäßig läuft jede Minute eine Prüfung mit maximal zehn Sekunden Laufzeit. Zwei aufeinanderfolgende Fehler bestätigen einen Vorfall, der nächste Erfolg schließt ihn. Das Panel zeigt die letzten 100 Messungen und 50 Vorfälle pro Ziel. Gültige Messungen bestimmen die Verfügbarkeit. Wartungen, Pausen, Lücken und Standortprobleme werden getrennt ausgewiesen.
+- Unter **Einstellungen** lassen sich Schwellen, Erinnerungen, Speicherdauer und Standardempfänger ändern. Bestehende Ziele behalten ihre Empfänger. Push kann pro Ziel abgeschaltet werden. Eine Testmeldung erfordert eine Bestätigung. Erfolgreiche Übergabe an HA garantiert keine Zustellung am Smartphone.
+- Während eines Core-Neustarts läuft auch die Überwachung nicht. Lücken können zu geschätzten Ausfalldauern führen. Ein zweiter Messort, ICMP, TCP, separate IPv4-/IPv6-Prüfungen, Quittieren und zusätzliche Langsamkeitsalarme sind zurückgestellt.
+
+## Sicherung, Update und Entfernung
+
+Vollständiges HA-Backup einschließlich Konfiguration, Integrationsdateien und der SQLite-Datenbank unter `.storage/serverpulse.<Eintrag>.sqlite` erstellen. Für eine manuelle Kopie die Integration vorher deaktivieren. Standardmäßig bleiben Messwerte 30 Tage und geschlossene Vorfälle 90 Tage gespeichert. Die automatische Bereinigung läuft stündlich.
+
+Zur Wiederherstellung eine abgeschottete Testinstanz ohne reale Benachrichtigungsziele verwenden. Den vollständigen gesicherten Konfigurationseintrag und die dazugehörige Datenbank gemeinsam wiederherstellen. Aktive Prüfungen und offene Meldungen laufen nach dem Start weiter. Bei Updates die Dateien der Integration aktualisieren und Core neu starten. Bei Problemen die vorherige Version und die zugehörige Sicherung zurückspielen.
+
+Deaktivieren erhält die Daten. Entfernen des Konfigurationseintrags löscht die zugehörige lokale Datenbank und den Verlauf. Eine separat abgelegte Profildatei bleibt bestehen. Dashboard-Karte und Ressource bei Bedarf separat entfernen. Die Zielserver werden nicht verändert.
+
+## Entwicklung
+
+Python 3.14 und Chrome verwenden. Die Testabhängigkeiten stehen in `requirements-dev.txt`. Die Tests nutzen simulierte Dienstantworten, lokale TLS-Zertifikate und Browser mit Testdaten. Die Zusatzprüfung für echte Core-Klassen ist in [TESTPROTOKOLL.md](TESTPROTOKOLL.md) erläutert.
+
+```powershell
+python -m pytest -q
+python scripts/sync_version.py --check
+python package.py
+```
+
+Die ZIP-Datei in `build/` enthält nur den Integrationsordner. Die Option `--private` erzeugt mit einem separat bereitgestellten Profil zusätzlich eine persönliche ZIP-Datei. Diese darf nicht veröffentlicht werden. CI-Vorlagen für Marketplace, Hassfest und lokale Tests liegen unter `.github/workflows/`.

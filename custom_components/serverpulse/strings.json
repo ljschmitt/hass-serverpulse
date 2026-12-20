@@ -1,0 +1,17 @@
+{
+  "title": "ServerPulse",
+  "config": {
+    "step": {
+      "user": {
+        "title": "ServerPulse",
+        "description": "All targets start paused. Manage them in the ServerPulse sidebar. The recipient is used for site alerts and as a default for new targets.",
+        "data": {
+          "receiver": "Push recipient"
+        }
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "ServerPulse is already configured."
+    }
+  }
+}

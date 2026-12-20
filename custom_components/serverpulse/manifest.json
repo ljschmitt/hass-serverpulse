@@ -1,0 +1,23 @@
+{
+  "domain": "serverpulse",
+  "name": "ServerPulse",
+  "codeowners": [
+    "@ljschmitt"
+  ],
+  "config_flow": true,
+  "dependencies": [
+    "frontend",
+    "http",
+    "panel_custom",
+    "websocket_api"
+  ],
+  "documentation": "https://github.com/ljschmitt/hass-serverpulse",
+  "integration_type": "hub",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/ljschmitt/hass-serverpulse/issues",
+  "requirements": [
+    "h11==0.16.0"
+  ],
+  "single_config_entry": true,
+  "version": "0.2.0-beta.2"
+}

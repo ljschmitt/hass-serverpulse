@@ -1,0 +1,991 @@
+class ServerPulsePanel extends HTMLElement {
+  set hass(value) {
+    this._hass = value;
+    this.mount();
+    const menu = this.shadowRoot?.querySelector("ha-menu-button");
+    if (menu) menu.hass = value;
+  }
+  get hass() {
+    return this._hass;
+  }
+  connectedCallback() {
+    this.mount();
+  }
+  disconnectedCallback() {
+    clearInterval(this.timer);
+    this.active = false;
+  }
+  mount() {
+    if (!this.isConnected || !this.hass || this.active) return;
+    this.active = true;
+    const host = this;
+    const root = this.shadowRoot || this.attachShadow({ mode: "open" });
+    root.innerHTML = `<style>:host {display:block;box-sizing:border-box;height:100%;overflow:auto;color-scheme:light;
+  font:
+    15px/1.5 "Segoe UI",
+    system-ui,
+    sans-serif;
+  color: #142f40;
+  background: #f4f7f9;
+  --line: #dce4e9;
+  --soft: #516a7b;
+  --green: #076e60;
+}
+* {
+  box-sizing: border-box;
+}
+:host,
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+header,
+.card,
+dialog,
+button,
+input,
+select {
+  background: white;
+}
+header {
+  border-bottom: 1px solid var(--line);
+}
+.wrap {
+  width: min(1190px, 93%);
+  margin: auto;
+}
+.bar,
+.heading,
+.title,
+.brand,
+.actions,
+.row,
+.pair {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+header .bar {
+  min-height: 74px;
+}
+.brand {
+  font-size: 18px;
+  font-weight: 720;
+  letter-spacing: -0.4px;
+}
+.brand span {
+  border-left: 1px solid var(--line);
+  font-size: 16px;
+  font-weight: 500;
+  letter-spacing: 0;
+  padding-left: 13px;
+  color: var(--soft);
+}
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+  border: 1px solid #cdd9e0;
+  border-radius: 8px;
+  padding: 9px 13px;
+  max-width: 100%;
+}
+button {
+  font-weight: 600;
+  cursor: pointer;
+  font-size: 14px;
+}
+button:hover,
+.row:hover {
+  background: #edf5f5;
+}
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 3px solid #70bdec;
+  outline-offset: 1px;
+}
+.primary {
+  background: var(--green);
+  color: white;
+  border-color: transparent;
+}
+.primary:hover {
+  background: #065246;
+}
+.heading {
+  margin: 36px 0 26px;
+}
+.label,
+small,
+.hint,
+.cols {
+  color: var(--soft);
+  font-size: 13px;
+}
+.label {
+  font-weight: 550;
+}
+h1 {
+  font-size: clamp(25px, 3.8vw, 36px);
+  letter-spacing: -1.1px;
+  line-height: 1.28;
+  margin-top: 3px;
+}
+h2 {
+  font-size: 18px;
+  letter-spacing: -0.3px;
+}
+h3 {
+  font-size: 15px;
+}
+main {
+  padding-bottom: 50px;
+}
+.card {
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  overflow: hidden;
+  box-shadow: 0 2px 3px #142f4004;
+}
+#summary {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+  margin: 18px 0 25px;
+}
+.metric {
+  padding: 18px 22px;
+}
+.metric b {
+  display: block;
+  font-size: 32px;
+  line-height: 1.25;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.metric span {
+  font-size: 14px;
+  color: var(--soft);
+}
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 305px;
+  gap: 26px;
+}
+.title,
+aside h2 {
+  height: 46px;
+  display: flex;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.title select {
+  font-size: 13px;
+  max-width: 60%;
+}
+.row {
+  width: 100%;
+  text-align: left;
+  border: none;
+  border-radius: 0;
+  padding: 16px 18px;
+  font-weight: 400;
+}
+.row + .row,
+.cols + .row,
+.pair + .pair {
+  border-top: 1px solid #e8eef2;
+}
+#services .row,
+.cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) minmax(109px, 1fr) 0.85fr 1fr;
+  gap: 10px;
+}
+.cols {
+  padding: 12px 18px;
+  background: #fafbfc;
+  font-weight: 600;
+  font-size: 12px;
+}
+.row b,
+.row small,
+.pair b,
+.pair small {
+  display: block;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.row b {
+  font-size: 15px;
+  font-weight: 630;
+}
+.row small {
+  font-size: 12px;
+}
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 650;
+  padding: 4px 8px;
+  background: #eef2f5;
+  color: #516576;
+  width: fit-content;
+}
+.badge:before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  background: currentColor;
+  border-radius: 50%;
+  flex: none;
+}
+.good {
+  color: #056555;
+  background: #def6eb;
+}
+.bad {
+  color: #9e2d38;
+  background: #ffe8e7;
+}
+.warn {
+  color: #875105;
+  background: #fff2d6;
+}
+aside .hint,
+#alerts,
+.empty,
+.notice {
+  padding: 16px 18px;
+}
+.notice {
+  margin: 8px 0;
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+}
+aside .card + h2 {
+  margin-top: 16px;
+}
+aside .hint {
+  border-bottom: 1px solid var(--line);
+  background: #fafbfc;
+}
+#alerts p {
+  margin: 6px 0 12px;
+}
+.actions {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  margin-top: 20px;
+  gap: 8px;
+}
+.danger,
+#error {
+  color: #a12938;
+}
+dialog {
+  padding: 24px;
+  width: min(620px, 96%);
+  max-height: 92dvh;
+  border: 0;
+  border-radius: 16px;
+  box-shadow: 0 26px 100px #04232b26;
+  color: inherit;
+}
+dialog::backdrop {
+  background: #122c4066;
+}
+dialog .bar {
+  margin-bottom: 18px;
+}
+#close {
+  border: none;
+  font-size: 17px;
+}
+label {
+  font-size: 13px;
+  display: block;
+  font-weight: 600;
+}
+label input,
+label select {
+  display: block;
+  margin-top: 5px;
+  width: 100%;
+  font-size: 15px;
+  font-weight: 400;
+}
+input[type="checkbox"] {
+  display: inline;
+  width: auto;
+  margin-right: 8px;
+  accent-color: var(--green);
+}
+.fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+.wide {
+  grid-column: 1/-1;
+}
+.pair {
+  padding: 9px 0;
+  font-size: 14px;
+}
+.pair span:first-child {
+  color: var(--soft);
+}
+.pair b {
+  text-align: right;
+  max-width: 68%;
+  font-weight: 600;
+}
+dialog h3 {
+  margin: 18px 0 6px;
+}
+.history {
+  max-height: 225px;
+  overflow: auto;
+}
+#error:not(:empty) {
+  margin-top: 15px;
+}
+#toast:not(:empty) {
+  position: fixed;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #102e3a;
+  color: white;
+  padding: 13px 20px;
+  border-radius: 12px;
+  box-shadow: 0 4px 18px #142f4022;
+}
+@media (max-width: 980px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+  aside {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  aside h2 {
+    grid-row: 1;
+    margin: 0 !important;
+  }
+}
+@media (max-width: 680px) {
+  .brand span,
+  .cols {
+    display: none;
+  }
+  .brand {
+    font-size: 16px;
+  }
+  .heading {
+    flex-wrap: wrap;
+    gap: 16px;
+    margin: 24px 0 16px;
+  }
+  .metric {
+    padding: 12px 14px;
+  }
+  .metric b {
+    font-size: 25px;
+  }
+  #summary {
+    grid-template-columns: 1fr 1fr;
+    gap: 9px;
+    margin: 14px 0;
+  }
+  .layout {
+    gap: 12px;
+  }
+  aside {
+    display: block;
+  }
+  aside .card + h2 {
+    margin-top: 10px !important;
+  }
+  #services .row {
+    grid-template-columns: 1fr auto;
+    gap: 5px 10px;
+  }
+  .row > span:nth-child(4) {
+    text-align: right;
+  }
+  .row > span:nth-child(n + 3) {
+    font-size: 12px;
+    color: var(--soft);
+  }
+  .row > span:nth-child(3):before {
+    content: "Antwortzeit ";
+  }
+  .row > span:nth-child(4):before {
+    content: "Prüfung ";
+  }
+  .row {
+    padding: 13px;
+  }
+  .fields {
+    grid-template-columns: 1fr;
+  }
+  dialog {
+    padding: 16px;
+  }
+  .wrap {
+    width: 92%;
+  }
+  .bar {
+    gap: 5px;
+  }
+  .actions button {
+    flex: 1 1 auto;
+  }
+  #toast:not(:empty) {
+    width: 92%;
+  }
+}
+</style>
+    <header>
+      <div class="wrap bar">
+        <div class="brand">
+          <ha-menu-button></ha-menu-button>
+          <svg viewBox="0 0 42 42" width="38" height="38" aria-hidden="true">
+            <rect width="42" height="42" rx="12" fill="#087568" />
+            <path
+              d="M5 22h8l5-12 6 22 5-13 3 3h5"
+              fill="none"
+              stroke="#fff"
+              stroke-width="2.7"
+              stroke-linejoin="round"
+            /></svg
+          >ServerPulse <span>SchmittIT</span>
+        </div>
+        <button id="prefs">Einstellungen</button>
+      </div>
+    </header>
+    <main class="wrap">
+      <div class="heading">
+        <div>
+          <p class="label" id="stamp">Daten werden geladen</p>
+          <h1>Dienstüberwachung</h1>
+        </div>
+        <button class="primary" id="add">＋ Ziel anlegen</button>
+      </div>
+      <div id="issues" aria-live="polite"></div>
+      <div id="incidents"></div>
+      <div id="summary"></div>
+      <div class="layout">
+        <section>
+          <div class="title">
+            <h2>Dienste</h2>
+            <select id="filter" aria-label="Gruppe filtern"></select>
+          </div>
+          <div class="card" id="services"></div>
+        </section>
+        <aside>
+          <h2>Messstandort</h2>
+          <div class="card" id="references"></div>
+          <h2>Benachrichtigungen</h2>
+          <div class="card" id="alerts"></div>
+        </aside>
+      </div>
+    </main>
+    <dialog id="modal">
+      <div class="bar">
+        <h2 id="modalTitle"></h2>
+        <button id="close" aria-label="Schließen">✕</button>
+      </div>
+      <div id="content"></div>
+      <p role="alert" id="error"></p>
+    </dialog>
+    <div id="toast" role="status"></div>
+  `;
+    ("use strict");
+    const $ = (id) => root.getElementById(id);
+    let data, timer;
+    const esc = (v) =>
+      String(v ?? "").replace(
+        /[&<>"']/g,
+        (c) =>
+          ({
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#39;",
+          })[c],
+      );
+    const when = (ts, short = false) =>
+      ts
+        ? new Date(ts * 1000).toLocaleString("de-DE", {
+            timeZone: data.zone,
+            ...(short
+              ? { hour: "2-digit", minute: "2-digit", second: "2-digit" }
+              : { dateStyle: "short", timeStyle: "medium" }),
+          })
+        : "–";
+    const delay = (ms) => (ms == null ? "–" : ms + " ms");
+    const pair = (n, v) =>
+      '<div class="pair"><span>' +
+      esc(n) +
+      "</span><b>" +
+      esc(v ?? "–") +
+      "</b></div>";
+    const opt = (v, n, sel) =>
+      '<option value="' +
+      esc(v) +
+      '" ' +
+      (sel === v ? "selected" : "") +
+      ">" +
+      esc(n) +
+      "</option>";
+    const phone = (s) =>
+      s
+        ? s
+            .replace(/^mobile_app_/, "")
+            .replaceAll("_", " ")
+            .toUpperCase()
+        : "Push deaktiviert";
+    const options = (s) =>
+      opt("", "Push deaktiviert", s) +
+      [...new Set([...data.receivers, ...(s ? [s] : [])])]
+        .map((r) =>
+          opt(r, phone(r) + (data.receivers.includes(r) ? "" : " · fehlt"), s),
+        )
+        .join("");
+    const notice = (s, k = "warn") =>
+      '<div class="notice ' + k + '">' + esc(s) + "</div>";
+    function toast(s) {
+      clearTimeout(timer);
+      $("toast").textContent = s;
+      timer = setTimeout(() => ($("toast").textContent = ""), 5000);
+    }
+    async function call(path, d) {
+      const [action, id] = path.split("/");
+      try {
+        return await host.hass.callWS({
+          type: "serverpulse/manage",
+          action,
+          data: d || (id ? { id } : {}),
+        });
+      } catch (e) {
+        throw Error(e.message || "Home Assistant ist nicht erreichbar.");
+      }
+    }
+    const tone = (s) =>
+      ({
+        Verfügbar: "good",
+        Störung: "bad",
+        Verdacht: "warn",
+        "Standort unklar": "warn",
+        Wartung: "warn",
+      })[s] || "";
+    function row(t, ref = false) {
+      const r = t.result;
+      return (
+        '<button class="row" data-id="' +
+        esc(t.id) +
+        '"><span><b>' +
+        esc(t.name) +
+        "</b><small>" +
+        esc([t.group, new URL(t.url).host, r.ip].filter(Boolean).join(" · ")) +
+        '</small></span><span class="badge ' +
+        tone(t.status) +
+        '">' +
+        esc(t.status) +
+        "</span>" +
+        (ref
+          ? ""
+          : "<span>" +
+            delay(r.ms) +
+            "</span><span>" +
+            when(t.last, true) +
+            "</span>") +
+        "</button>"
+      );
+    }
+    function render() {
+      const ts = data.targets,
+        services = ts.filter((t) => t.kind !== "reference"),
+        refs = ts.filter((t) => t.kind === "reference");
+      const issues = [...data.health];
+      if (!data.ready) issues.push("Home Assistant ist noch nicht verbunden.");
+      const missing = [
+        ...new Set(
+          [data.settings.receiver, ...ts.map((t) => t.receiver)].filter(
+            (r) => r && !data.receivers.includes(r),
+          ),
+        ),
+      ];
+      if (missing.length)
+        issues.push("Empfänger fehlt · " + missing.map(phone).join(", "));
+      $("stamp").textContent =
+        "Stand " + when(data.now) + " · " + data.zone + " · v0.2.0-beta.2";
+      $("issues").innerHTML = issues.map((x) => notice(x)).join("");
+      const alarms = services.filter((t) => t.alarm);
+      $("incidents").innerHTML =
+        (data.site
+          ? notice(
+              "Verbindung am Messstandort unklar seit " + when(data.site),
+              "bad",
+            )
+          : "") +
+        alarms
+          .map((t) =>
+            notice(
+              t.name +
+                " · seit " +
+                when(t.alarm) +
+                " · " +
+                (t.result.error || t.status),
+              "bad",
+            ),
+          )
+          .join("") +
+        services
+          .filter((t) => t.enabled && t.warning)
+          .map((t) =>
+            notice(
+              t.name +
+                " · Zertifikat prüfen · " +
+                (t.result.days ?? "–") +
+                " Tage Restlaufzeit",
+            ),
+          )
+          .join("");
+      const metrics = [
+        ["Dienste", services.length],
+        ["Verfügbar", services.filter((t) => t.status === "Verfügbar").length],
+        ["Offene Vorfälle", alarms.length + Number(!!data.site)],
+        ["Pausiert", services.filter((t) => !t.enabled).length],
+      ];
+      $("summary").innerHTML = metrics
+        .map(
+          ([n, v]) =>
+            '<div class="card metric"><span>' +
+            n +
+            "</span><b>" +
+            v +
+            "</b></div>",
+        )
+        .join("");
+      const g = $("filter").value;
+      $("filter").innerHTML =
+        opt("", "Alle Gruppen", g) +
+        [...new Set(services.map((t) => t.group).filter(Boolean))]
+          .map((x) => opt(x, x, g))
+          .join("");
+      $("services").innerHTML =
+        '<div class="cols"><span>Dienst</span><span>Zustand</span><span>Antwortzeit</span><span>Letzte Prüfung</span></div>' +
+        (services
+          .filter((t) => !$("filter").value || t.group === $("filter").value)
+          .sort((a, b) => Number(!!b.alarm) - Number(!!a.alarm))
+          .map((t) => row(t))
+          .join("") || '<p class="empty">Keine Dienste eingerichtet.</p>');
+      $("references").innerHTML =
+        '<p class="hint">' +
+        (data.complete
+          ? "Zwei aktive Referenzen"
+          : "Erkennung eingeschränkt. Zwei aktive Referenzen mit aktuellen Messwerten erforderlich.") +
+        "</p>" +
+        refs.map((t) => row(t, true)).join("");
+      $("alerts").innerHTML =
+        "<h3>" +
+        esc(phone(data.settings.receiver)) +
+        '</h3><p class="hint">Standortmeldungen · ' +
+        data.pending.length +
+        " ausstehend</p>" +
+        data.pending
+          .map((p) => notice(p.title + " · " + p.tries + " Versuche"))
+          .join("") +
+        '<button id="push">Testnachricht senden</button>';
+      $("push").onclick = async () => {
+        if (
+          data.settings.receiver &&
+          confirm(
+            "Testnachricht an " + phone(data.settings.receiver) + " senden?",
+          )
+        ) {
+          try {
+            await call("push", { receiver: data.settings.receiver });
+            toast("An Home Assistant übergeben.");
+          } catch (e) {
+            toast(e.message);
+          }
+        } else if (!data.settings.receiver) prefs();
+      };
+    }
+    async function refresh() {
+      try {
+        data = await call("state");
+        render();
+      } catch (e) {
+        $("issues").innerHTML = notice(
+          "Keine aktuellen Daten. " + e.message,
+          "bad",
+        );
+      }
+    }
+    function modal(title, body) {
+      $("modalTitle").textContent = title;
+      $("error").textContent = "";
+      $("content").innerHTML = body;
+      if (!$("modal").open) $("modal").showModal();
+      $("modal").scrollTop = 0;
+    }
+    function field(key, title, value, type = "text", wide = false) {
+      return (
+        '<label class="' +
+        (wide ? "wide" : "") +
+        '">' +
+        esc(title) +
+        '<input type="' +
+        type +
+        '" name="' +
+        key +
+        '" value="' +
+        esc(value) +
+        '" ' +
+        (type === "number" || type === "datetime-local" ? "required" : "") +
+        "></label>"
+      );
+    }
+    function form(title, body, action, id) {
+      modal(
+        title,
+        '<form><div class="fields">' +
+          body +
+          '</div><div class="actions"><button class="primary">Speichern</button></div></form>',
+      );
+      const f = $("content").querySelector("form");
+      f.onsubmit = async (ev) => {
+        ev.preventDefault();
+        const d = { id };
+        for (const el of f.elements)
+          if (el.name)
+            d[el.name] =
+              el.type === "number"
+                ? el.valueAsNumber
+                : el.type === "checkbox"
+                  ? el.checked
+                  : el.value;
+        try {
+          await call(action, d);
+          $("modal").close();
+          await refresh();
+          toast("Gespeichert.");
+        } catch (e) {
+          $("error").textContent = e.message;
+        }
+      };
+    }
+    function edit(
+      t = {
+        name: "",
+        kind: "web",
+        url: "https://",
+        code: 200,
+        timeout: 10,
+        interval: 60,
+        receiver: data.settings.receiver,
+      },
+    ) {
+      form(
+        t.id ? "Ziel bearbeiten" : "Ziel anlegen",
+        field("name", "Name", t.name) +
+          '<label>Prüfprofil<select name="kind">' +
+          Object.entries({
+            web: "Website",
+            panel: "Plesk",
+            nextcloud: "Nextcloud",
+            reference: "Referenz",
+          })
+            .map(([v, n]) => opt(v, n, t.kind))
+            .join("") +
+          "</select></label>" +
+          field("url", "Vollständige URL ohne Parameter", t.url, "url", true) +
+          field("code", "HTTP-Status", t.code, "number") +
+          field("marker", "Textmerkmal", t.marker) +
+          field("interval", "Intervall in Sekunden", t.interval, "number") +
+          field("timeout", "Zeitlimit in Sekunden", t.timeout, "number") +
+          field("group", "Gruppe (optional)", t.group) +
+          '<label>Push-Empfänger<select name="receiver">' +
+          options(t.receiver) +
+          "</select></label>" +
+          '<label class="wide"><input name="enabled" type="checkbox" ' +
+          (t.enabled ? "checked" : "") +
+          '>Prüfungen aktivieren</label><p class="hint wide">Nur bestätigte Zuordnungen gruppieren. Weiterleitungen werden abgelehnt.</p>',
+        "save",
+        t.id,
+      );
+    }
+    function prefs() {
+      const s = data.settings;
+      form(
+        "Einstellungen",
+        '<label class="wide">Standortmeldungen und neue Ziele<select name="receiver">' +
+          options(s.receiver) +
+          "</select></label>" +
+          Object.entries({
+            confirm: "Fehler bis Alarm",
+            stale: "Intervalle bis unbekannt",
+            remind: "Erinnerung in Std. (0 = aus)",
+            warn: "TLS-Warnung unter Tagen",
+            urgent: "Dringend unter Tagen",
+            retention: "Messwerte in Tagen",
+            incidents: "Vorfälle in Tagen",
+          })
+            .map(([k, n]) => field(k, n, s[k], "number"))
+            .join(""),
+        "settings",
+      );
+    }
+    function maintenance(t) {
+      form(
+        "Wartung · " + t.name,
+        '<p class="wide hint">Zeitzone ' +
+          esc(data.zone) +
+          "</p>" +
+          field("start", "Beginn", "", "datetime-local") +
+          field("end", "Ende", "", "datetime-local") +
+          (t.group
+            ? '<label class="wide"><input type="checkbox" name="group">Für gesamte Gruppe ' +
+              esc(t.group) +
+              "</label>"
+            : ""),
+        "maintenance",
+        t.id,
+      );
+    }
+    async function detail(t) {
+      try {
+        const h = await call("history/" + t.id),
+          r = t.result;
+        modal(
+          t.name,
+          pair("Status", t.status) +
+            pair("Adresse", t.url) +
+            pair("Ziel-IP", r.ip) +
+            pair("HTTP", r.code) +
+            pair("Antwortzeit", delay(r.ms)) +
+            pair("Letzte Prüfung", when(t.last)) +
+            pair("Letzter Erfolg", when(t.success)) +
+            pair("Zertifikat", r.days == null ? "–" : r.days + " Tage") +
+            pair("Fehler", r.error || "–") +
+            pair(
+              "Empfänger",
+              t.kind === "reference"
+                ? phone(data.settings.receiver)
+                : phone(t.receiver),
+            ) +
+            '<div class="actions"><button id="edit">Bearbeiten</button><button id="toggle" class="primary">' +
+            (t.enabled ? "Pausieren" : "Aktivieren") +
+            "</button>" +
+            (t.enabled ? '<button id="test">Jetzt testen</button>' : "") +
+            '<button id="maint">Wartung</button><button class="danger" id="delete">Löschen</button></div><div id="result"></div>' +
+            t.maintenance
+              .map(([a, b]) => pair("Wartung", when(a) + " – " + when(b)))
+              .join("") +
+            "<h3>Verfügbarkeit</h3>" +
+            pair(
+              "Gültige Messungen",
+              h.availability == null
+                ? "Keine Daten"
+                : h.availability.toLocaleString("de-DE") + " %",
+            ) +
+            Object.entries(h.counts)
+              .map(([k, n]) => pair(k, n))
+              .join("") +
+            '<h3>Vorfälle</h3><div class="history">' +
+            (h.incidents
+              .map((i) =>
+                pair(
+                  when(i.start),
+                  i.reason +
+                    " · " +
+                    (i.end ? "beendet" : "offen") +
+                    " · " +
+                    (i.gap ? "ca. " : "") +
+                    Math.round(((i.end || data.now) - i.start) / 60) +
+                    " Min.",
+                ),
+              )
+              .join("") || "Keine Vorfälle") +
+            '</div><h3>Letzte Messungen</h3><div class="history">' +
+            (h.samples
+              .map((s) =>
+                pair(
+                  when(s.ts),
+                  [s.category, s.error, delay(s.ms)]
+                    .filter(Boolean)
+                    .join(" · "),
+                ),
+              )
+              .join("") || "Keine Daten") +
+            "</div>",
+        );
+        $("edit").onclick = () => edit(t);
+        $("maint").onclick = () => maintenance(t);
+        for (const a of ["toggle", "delete", "test"])
+          if ($(a))
+            $(a).onclick = async () => {
+              if (
+                a === "delete" &&
+                !confirm("Ziel und Verlauf unwiderruflich löschen?")
+              )
+                return;
+              if (
+                a === "toggle" &&
+                !t.enabled &&
+                !confirm("Regelmäßige Prüfungen für " + t.name + " starten?")
+              )
+                return;
+              try {
+                const v = await call(a, { id: t.id });
+                if (a === "test")
+                  $("result").innerHTML = notice(
+                    [v.error || "Erfolgreich", v.code, v.ip, delay(v.ms)]
+                      .filter(Boolean)
+                      .join(" · "),
+                    v.error ? "bad" : "good",
+                  );
+                else {
+                  $("modal").close();
+                  await refresh();
+                }
+              } catch (e) {
+                $("error").textContent = e.message;
+              }
+            };
+      } catch (e) {
+        toast(e.message);
+      }
+    }
+    $("close").onclick = () => $("modal").close();
+    $("prefs").onclick = () => data && prefs();
+    $("add").onclick = () => data && edit();
+    $("filter").onchange = render;
+    root.addEventListener("click", (ev) => {
+      const el = ev.target.closest("[data-id]");
+      if (el) detail(data.targets.find((t) => t.id === el.dataset.id));
+    });
+    refresh();
+    host.timer = setInterval(() => {
+      if (!document.hidden && !$("modal").open) refresh();
+    }, 15000);
+  }
+}
+if (!customElements.get("serverpulse-panel"))
+  customElements.define("serverpulse-panel", ServerPulsePanel);

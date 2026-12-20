@@ -1,0 +1,27 @@
+# Lokale Entwicklungsprüfung 0.2.0-beta.2
+
+Stand 20.12.2026. Keine Produktivinstallation, keine echten Push-Nachrichten und keine Prüfungen der überwachten Domains. Die Ergebnisse sind Entwicklungsnachweise. Die Abnahme aller Muss-Anforderungen steht aus.
+
+## Ausgeführt
+
+- 38 automatisierte Tests unter Windows mit Python 3.14, Chrome und lokalen Testzielen. Die HTTP-Prüfungen laufen mit kontrollierten Antworten und einer temporären TLS-Gegenstelle auf dem eigenen Rechner.
+- Zusätzliche Prüfung mit dem Python-Paket von Home Assistant Core 2026.12.2 in einem temporären Konfigurationsverzeichnis. Die echte HA-Zustandsverwaltung enthält 50 unterschiedliche Entitäten, davon 41 Sensoren und neun Binärsensoren. Die reale WebSocket-Berechtigungsprüfung lehnt ein reguläres Konto ab. Die echte Formularvalidierung nimmt die neutrale Vorauswahl an.
+- Für das Testziel wurden 241 ms und 12 Tage als getrennte Sensorwerte gelesen. Der Problemsensor wechselte im simulierten Verlauf von aus auf ein und zurück. Die Entitäten wurden für diesen Test mit künstlichen Entitäts-IDs auf eine nachgebildete Plattform gesetzt. Geräte- und Entitätsregister, Konfigurationseintrag und nicht verwendete Cloud- und Bluetooth-Importe sind im Test ersetzt. Kein vollständiger HA-Systemstart.
+- Seitenleisten-Panel mit 1280 und 360 Pixeln Breite im Browser, Anlegen und Umbenennen, Validierungsfehler und Dialoge. Die Karte zeigte bei drei Beispieldiensten den Ausfall zuerst, blendete die Referenz aus und löste das Ereignis für den HA-Detaildialog aus. Home-Assistant-Frontend und Benutzerrechte wurden im Browser simuliert.
+- Versionsabgleich, Python-Lint, JavaScript-Syntax, Kontrolle beider ZIP-Dateilisten und Abgleich mit den Quellen. Das neutrale ZIP enthält nur die Integration. Das private ZIP ergänzt eine Profildatei auf Konfigurationsebene.
+
+## Bezug zur Abnahme
+
+| Fälle | Lokaler Nachweis | Ausstehend |
+|---|---|---|
+| A01, A03 | Gerätezustände, stabile eindeutige Schlüssel, Hinzufügen, Umbenennen und Entfernen, Panelalarm getrennt von Website | Echte HA-Geräteverwaltung, Ressourcenregistrierung und Entitäts-IDs nach Neustart |
+| A02, A04, A05 | Kurzstörung ohne Alarm, Nextcloud-Antworten, falscher TLS-Hostname und unbekannte CA, Warnungen und Erneuerung | Testumgebung mit vollständigem DNS- und Zertifikatsweg |
+| A06, A07 | Gemeinsamer Ausfall, zeitversetzte Referenzen, erneute Bestätigung, Gruppenwartung | Test über wechselnde Netzwerkzustände am Messstandort |
+| A08, A09 | Erneutes Öffnen der Datenbank, Lücke, geschätzte Dauer, Rückstellung und Zusammenfassung, Ersatzdienst für Push | Core-Neustart, Bestätigung am freigegebenen Telefon und reale Wiederholung |
+| A10 | Rollenprüfung, gesperrte lokale Adressen, gemischte DNS-Antworten, Weiterleitung und Testgeheimnis | Vollständiger Benutzer- und Protokolltest mit echter HA-Oberfläche |
+| A11 | 19 Ziele liefen bei einer blockierten Prüfung weiter. Virtueller Tag mit 20 Zielen und 28.800 Ergebnissen | 24 reale Stunden auf dem Raspberry Pi einschließlich CPU, RAM und 99-Prozent-Frist |
+| A12, A13 | 80 Prozent aus acht Erfolgen und zwei Fehlern, ausgeschlossene Messungen, Aufbewahrung, SQLite-Wiederherstellung | HA-Sicherung und Wiederherstellung auf zweiter Testinstallation |
+
+## Reproduzieren
+
+Die regulären Tests verwenden `python -m pytest -q`. Für `python -m scripts.core_smoke` ist zusätzlich die lokale Core-Umgebung mit den benötigten Importabhängigkeiten erforderlich. Das Skript arbeitet ohne Zugangsdaten. Es startet keine externen Prüfungen. Die geplanten GitHub-Prüfungen für Marketplace und Hassfest wurden nicht ausgeführt.

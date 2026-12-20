@@ -1,0 +1,17 @@
+{
+  "title": "ServerPulse",
+  "config": {
+    "step": {
+      "user": {
+        "title": "ServerPulse",
+        "description": "Alle Ziele starten pausiert. Verwalte sie später in der Seitenleiste unter ServerPulse. Der Empfänger gilt für Standortmeldungen und als Vorgabe für neue Ziele.",
+        "data": {
+          "receiver": "Push-Empfänger"
+        }
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "ServerPulse ist bereits eingerichtet."
+    }
+  }
+}
