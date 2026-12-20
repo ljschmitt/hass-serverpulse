@@ -1,6 +1,6 @@
 # ServerPulse
 
-Beta 0.2.0-beta.5 für Home Assistant Core ab 2026.12.0. Die Integration überwacht von Home Assistant aus öffentliche HTTP- und HTTPS-Dienste, Plesk, Nextcloud und TLS-Zertifikate. Sie misst die Erreichbarkeit, keine Betriebssystemlaufzeit. Der Code ist für den Marketplace vorbereitet. Die Installation erfolgt über das benutzerdefinierte Repository. Die Beta ist noch nicht für den allgemeinen Dauerbetrieb abgenommen.
+Beta 0.2.0-beta.6 für Home Assistant Core ab 2026.12.0. Die Integration überwacht von Home Assistant aus öffentliche HTTP- und HTTPS-Dienste, Plesk, Nextcloud und TLS-Zertifikate. Sie misst die Erreichbarkeit, keine Betriebssystemlaufzeit. Der Code ist für den Marketplace vorbereitet. Die Installation erfolgt über das benutzerdefinierte Repository. Die Beta ist noch nicht für den allgemeinen Dauerbetrieb abgenommen.
 
 Die vier Kacheln über der Diensteliste sind Filter. Wähle **Verfügbar**, **Offene Vorfälle** oder **Pausiert**. Mit **Dienste** oder einem zweiten Klick auf die aktive Kachel siehst du wieder alle Dienste der gewählten Gruppe. Ein Vorfall am Messstandort zählt gruppenübergreifend und bleibt wie alle Warnungen sichtbar. Die Auswahl ändert nur die Ansicht und bleibt bei automatischen Aktualisierungen erhalten.
 
@@ -55,7 +55,9 @@ Die neutrale Fassung startet mit zwei pausierten Referenzvorschlägen für Cloud
 
 ## Sicherung, Update und Entfernung
 
-Vollständiges HA-Backup einschließlich Konfiguration, Integrationsdateien und der SQLite-Datenbank unter `.storage/serverpulse.<Eintrag>.sqlite` erstellen. Für eine manuelle Kopie die Integration vorher deaktivieren. Standardmäßig bleiben Messwerte 30 Tage und geschlossene Vorfälle 90 Tage gespeichert. Die automatische Bereinigung läuft stündlich.
+Vollständiges HA-Backup einschließlich Konfiguration, Integrationsdateien und der SQLite-Datenbank unter `.storage/serverpulse.<Eintrag>.sqlite` erstellen. Für eine manuelle Kopie die Integration vorher deaktivieren.
+
+ServerPulse bereinigt die Daten beim Start und danach stündlich. Standardmäßig bleiben Messwerte 30 Tage und Vorfälle 90 Tage ab ihrem Ende gespeichert. Offene Vorfälle bleiben erhalten. Die Fristen lassen sich unter **Einstellungen** ändern. Pro aktivem Ziel einschließlich Referenzen fallen bei einem Minutenintervall etwa 1.440 Messungen pro Tag an. SQLite nutzt freigegebene Seiten erneut. Die Dateigröße kann daher nach der Bereinigung gleich bleiben. Eine feste Größenobergrenze gibt es nicht. Der Recorder von Home Assistant und Sicherungen haben eigene Aufbewahrungsregeln.
 
 Zur Wiederherstellung eine abgeschottete Testinstanz ohne reale Benachrichtigungsziele verwenden. Den vollständigen gesicherten Konfigurationseintrag und die dazugehörige Datenbank gemeinsam wiederherstellen. Aktive Prüfungen und offene Meldungen laufen nach dem Start weiter. Bei Updates die Dateien der Integration aktualisieren und Core neu starten. Bei Problemen die vorherige Version und die zugehörige Sicherung zurückspielen.
 

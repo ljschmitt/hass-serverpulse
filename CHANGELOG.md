@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.2.0-beta.6
+
+- Titel und Schließen-Schaltfläche bleiben in allen Dialogen sichtbar, auch beim Scrollen durch lange Messverläufe und Formulare.
+
 ## 0.2.0-beta.5
 
 - Für Standortmeldungen, neue Ziele und einzelne Dienste können mehrere Mobilgeräte ausgewählt werden. Bestehende Dienste behalten ihre Auswahl, bis die Übernahme für alle ausdrücklich bestätigt wird.

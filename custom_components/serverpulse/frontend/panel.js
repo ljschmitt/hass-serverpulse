@@ -363,21 +363,44 @@ aside .hint {
   color: #a12938;
 }
 dialog {
-  padding: 24px;
+  --inset: 24px;
+  padding: 0;
   width: min(620px, 96%);
   max-height: 92dvh;
+  overflow: hidden;
   border: 0;
   border-radius: 16px;
   box-shadow: 0 26px 100px #04232b26;
   color: inherit;
 }
+dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
 dialog::backdrop {
   background: #122c4066;
 }
 dialog .bar {
-  margin-bottom: 18px;
+  flex: none;
+  padding: 14px var(--inset);
+  border-bottom: 1px solid var(--line);
+}
+#modalTitle {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#modalBody {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 18px var(--inset) var(--inset);
 }
 #close {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
   border: none;
   font-size: 17px;
 }
@@ -512,7 +535,10 @@ dialog h3 {
     grid-template-columns: 1fr;
   }
   dialog {
-    padding: 16px;
+    --inset: 16px;
+  }
+  dialog .bar {
+    padding-block: 8px;
   }
   .wrap {
     width: 92%;
@@ -573,13 +599,15 @@ dialog h3 {
         </aside>
       </div>
     </main>
-    <dialog id="modal">
+    <dialog id="modal" aria-labelledby="modalTitle">
       <div class="bar">
         <h2 id="modalTitle"></h2>
         <button id="close" aria-label="Schließen">✕</button>
       </div>
-      <div id="content"></div>
-      <p role="alert" id="error"></p>
+      <div id="modalBody">
+        <div id="content"></div>
+        <p role="alert" id="error"></p>
+      </div>
     </dialog>
     <div id="toast" role="status"></div>
   `;
@@ -777,7 +805,7 @@ dialog h3 {
       if (missing.length)
         issues.push("Empfänger fehlt · " + missing.map(phone).join(", "));
       $("stamp").textContent =
-        "Stand " + when(data.now) + " · " + data.zone + " · v0.2.0-beta.5";
+        "Stand " + when(data.now) + " · " + data.zone + " · v0.2.0-beta.6";
       $("issues").innerHTML = issues.map((x) => notice(x)).join("");
       const alarms = services.filter((t) => t.alarm);
       $("incidents").innerHTML =
@@ -882,7 +910,7 @@ dialog h3 {
       $("error").textContent = "";
       $("content").innerHTML = body;
       if (!$("modal").open) $("modal").showModal();
-      $("modal").scrollTop = 0;
+      $("modalBody").scrollTop = 0;
     }
     function field(key, title, value, type = "text", wide = false) {
       return (

@@ -164,6 +164,24 @@ def test_restore(tmp_path):
     m.db.close()
 
 
+def test_cleanup_respects_cutoffs_and_open_incidents(m):
+    t = active(m)
+    sample_limit = NOW - 30 * 86400
+    incident_limit = NOW - 90 * 86400
+    for ts in (sample_limit - 1, sample_limit):
+        m.sample(t, ts, "Erfolg", OK)
+    for end in (incident_limit - 1, incident_limit):
+        m.incident(t["id"], end - 120, "Test")
+        m.close(t["id"], end, False)
+    m.incident("site", incident_limit - 3600, "Test")
+    m.prune(NOW)
+    assert m.rows("SELECT ts FROM samples") == [{"ts": sample_limit}]
+    assert m.rows("SELECT end FROM incidents ORDER BY end") == [
+        {"end": None},
+        {"end": incident_limit},
+    ]
+
+
 def test_stats(m):
     t = active(m)
     assert m.history(t["id"])["availability"] is None

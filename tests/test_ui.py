@@ -93,10 +93,28 @@ async def test_status_filters(m):
         await browser.close()
 
 
+async def check_pinned_header(page):
+    body = page.locator("#modalBody")
+    close = page.get_by_role("button", name="Schließen")
+    await expect(close).to_be_visible()
+    before = await close.bounding_box()
+    assert await body.evaluate("el => el.scrollTop") == 0
+    await body.evaluate("el => el.scrollTop = el.scrollHeight")
+    assert await body.evaluate("el => el.scrollTop") > 0
+    assert await close.bounding_box() == before
+    await expect(close).to_be_in_viewport(ratio=1)
+    await expect(page.locator("#modalTitle")).to_be_in_viewport(ratio=1)
+    await close.click()
+    await expect(page.locator("#modal")).to_be_hidden()
+
+
 async def test_screen(m):
     rt = Runtime(m, FakeHA())
     tablet = "mobile_app_lab_tablet"
     rt.ha.receivers = [PHONE, tablet, "mobile_app_other", "mobile_app_office"]
+    target = next(iter(m.targets.values()))
+    for i in range(110):
+        m.sample(target, int(time.time()) - i * 60, "Erfolg", {"ms": 125})
     async with async_playwright() as pw:
         browser = await pw.chromium.launch(
             channel=os.getenv("BROWSER_CHANNEL", "chrome"), headless=True
@@ -127,7 +145,15 @@ async def test_screen(m):
         await page.get_by_text("TEST DEVICE", exact=True).wait_for()
         assert await page.locator(".row").count() == 8
         await page.screenshot(path="build/desktop.png", full_page=True)
+        details = page.locator("#services").get_by_text("Plesk", exact=True)
+        await details.click()
+        await expect(page.locator(".history").last.locator(".pair")).to_have_count(100)
+        await check_pinned_header(page)
         await page.set_viewport_size({"width": 360, "height": 780})
+        await details.click()
+        await check_pinned_header(page)
+        await page.locator("#prefs").click()
+        await check_pinned_header(page)
         assert "ServerPulse" in await page.locator(".brand").inner_text()
         await page.screenshot(path="build/mobil.png", full_page=True)
         await page.set_viewport_size({"width": 1280, "height": 850})
