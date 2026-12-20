@@ -1,5 +1,10 @@
 # Änderungen
 
+## 0.2.0-beta.3
+
+- Speichern im Home-Assistant-Panel funktioniert wieder für Einstellungen, Ziele und Wartungsfenster. Das Panel liest die Eingabefelder direkt aus.
+- Während des Speicherns sperrt das Panel den Button gegen Mehrfachklicks. Bei Fehlern bleibt das Formular mit einer sichtbaren Meldung geöffnet.
+
 ## 0.2.0-beta.2
 
 - Die Integration heißt jetzt ServerPulse. Domain und Seitenleistenpfad lauten serverpulse, die Karte heißt custom:serverpulse-card. SchmittIT bleibt als Hersteller hinterlegt.

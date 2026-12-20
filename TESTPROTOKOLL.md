@@ -1,6 +1,10 @@
-# Lokale Entwicklungsprüfung 0.2.0-beta.2
+# Lokale Entwicklungsprüfung 0.2.0-beta.3
 
-Stand 20.12.2026. Keine Produktivinstallation, keine echten Push-Nachrichten und keine Prüfungen der überwachten Domains. Die Ergebnisse sind Entwicklungsnachweise. Die Abnahme aller Muss-Anforderungen steht aus.
+Stand 20.12.2026. Für die Entwicklungstests wurden weder echte Push-Nachrichten versendet noch überwachte Domains abgefragt. Die Ergebnisse sind Entwicklungsnachweise. Die Abnahme aller Muss-Anforderungen steht aus.
+
+## Speichern im eingebetteten Panel
+
+Beim Speichern in der vorherigen Beta löste die Iteration über die Formularfelder im Shadow DOM einen JavaScript-Fehler aus. Der Regressionstest reproduziert diese Einschränkung und prüft das Speichern von Einstellungen einschließlich des Werts 0, das Anlegen und Umbenennen eines Ziels und die Wartungsplanung. In der Home-Assistant-Oberfläche mit abgefangenen Schreibzugriffen wurde genau eine Übermittlung des geänderten Werts, das Schließen des Dialogs und die Bestätigung geprüft.
 
 ## Ausgeführt
 
@@ -28,4 +32,4 @@ Die regulären Tests verwenden `python -m pytest -q`. Für `python -m scripts.co
 
 ## GitHub Actions
 
-Im [ersten Lauf](https://github.com/ljschmitt/hass-serverpulse/actions/runs/50667316945) bestanden die Offline-Tests und Hassfest. Die Marketplace-Action verweigerte die Prüfung des privaten Repositorys. Der Workflow führt diesen Schritt bei öffentlichen Repositorys aus. Die Marketplace-Validierung steht weiterhin aus.
+Im [ersten Lauf](https://github.com/ljschmitt/hass-serverpulse/actions/runs/50667316945) bestanden die Offline-Tests und Hassfest. Damals war das Repository privat. Nach der Freigabe zur öffentlichen Nutzung meldete die Marketplace-Prüfung fehlende Lizenz, Themen und Markenbilder. Die Katalogprüfung ist unabhängig von der Installation über den Repository-Link.

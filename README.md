@@ -1,6 +1,8 @@
 # ServerPulse
 
-Beta 0.2.0-beta.2 für Home Assistant Core ab 2026.12.0. Die Integration überwacht von Home Assistant aus öffentliche HTTP- und HTTPS-Dienste, Plesk, Nextcloud und TLS-Zertifikate. Sie misst die Erreichbarkeit, keine Betriebssystemlaufzeit. Der Code ist für den Marketplace vorbereitet. Die Installation erfolgt über das benutzerdefinierte Repository. Die Beta ist noch nicht für den allgemeinen Dauerbetrieb abgenommen.
+Beta 0.2.0-beta.3 für Home Assistant Core ab 2026.12.0. Die Integration überwacht von Home Assistant aus öffentliche HTTP- und HTTPS-Dienste, Plesk, Nextcloud und TLS-Zertifikate. Sie misst die Erreichbarkeit, keine Betriebssystemlaufzeit. Der Code ist für den Marketplace vorbereitet. Die Installation erfolgt über das benutzerdefinierte Repository. Die Beta ist noch nicht für den allgemeinen Dauerbetrieb abgenommen.
+
+In dieser Beta lassen sich Einstellungen, Ziele und Wartungsfenster auch im eingebetteten Home-Assistant-Panel speichern. Nach einem Update gegebenenfalls Core neu starten und das Panel neu laden.
 
 ## Aufbau und Installation
 

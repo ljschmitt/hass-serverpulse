@@ -43,8 +43,27 @@ async def test_screen(m):
         assert "ServerPulse" in await page.locator(".brand").inner_text()
         await page.screenshot(path="build/mobil.png", full_page=True)
         await page.set_viewport_size({"width": 1280, "height": 850})
+        # HA's shadow DOM form collection has a throwing iterator.
+        await page.evaluate("""() => {
+          const native = Object.getOwnPropertyDescriptor(HTMLFormElement.prototype, "elements");
+          Object.defineProperty(HTMLFormElement.prototype, "elements", {
+            ...native, get() {
+              const fields = native.get.call(this);
+              Object.defineProperty(fields, Symbol.iterator, {
+                configurable: true, value() { throw Error("Method not implemented."); }
+              });
+              return fields;
+            }
+          });
+        }""")
         await page.get_by_role("button", name="Einstellungen").click()
         assert await page.locator("select[name=receiver]").input_value() == PHONE
+        await page.locator("[name=remind]").fill("0")
+        await page.get_by_text("Speichern", exact=True).click()
+        await page.locator("#modal").wait_for(state="hidden", timeout=2500)
+        assert m.settings["remind"] == 0
+        await page.get_by_role("button", name="Einstellungen").click()
+        assert await page.locator("[name=remind]").input_value() == "0"
         await page.locator("#close").click()
         await page.locator("#add").click()
         await page.locator("[name=name]").fill("Labortest")
@@ -65,5 +84,14 @@ async def test_screen(m):
         assert await page.locator("#modal").evaluate(
             "el=>el.scrollWidth<=el.clientWidth"
         )
+        await page.locator("#maint").click()
+        await page.locator("[name=start]").fill("2099-01-01T10:00")
+        await page.locator("[name=end]").fill("2099-01-01T11:00")
+        await page.get_by_text("Speichern", exact=True).click()
+        await page.locator("#modal").wait_for(state="hidden")
+        assert next(t for t in m.targets.values() if t["name"] == "Plesk")[
+            "maintenance"
+        ]
+        assert not any(t["enabled"] for t in m.targets.values())
         assert not errors and not rt.ha.sent
         await browser.close()

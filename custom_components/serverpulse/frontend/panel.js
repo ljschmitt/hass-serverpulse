@@ -632,7 +632,7 @@ dialog h3 {
       if (missing.length)
         issues.push("Empfänger fehlt · " + missing.map(phone).join(", "));
       $("stamp").textContent =
-        "Stand " + when(data.now) + " · " + data.zone + " · v0.2.0-beta.2";
+        "Stand " + when(data.now) + " · " + data.zone + " · v0.2.0-beta.3";
       $("issues").innerHTML = issues.map((x) => notice(x)).join("");
       const alarms = services.filter((t) => t.alarm);
       $("incidents").innerHTML =
@@ -772,22 +772,34 @@ dialog h3 {
       const f = $("content").querySelector("form");
       f.onsubmit = async (ev) => {
         ev.preventDefault();
-        const d = { id };
-        for (const el of f.elements)
-          if (el.name)
+        const submit = f.querySelector("button.primary");
+        if (submit.disabled) return;
+        submit.disabled = true;
+        submit.textContent = "Speichert …";
+        $("error").textContent = "";
+        try {
+          const d = id ? { id } : {};
+          // Home Assistant's shadow DOM form.elements iterator throws.
+          for (const el of f.querySelectorAll("input[name], select[name]")) {
             d[el.name] =
               el.type === "number"
                 ? el.valueAsNumber
                 : el.type === "checkbox"
                   ? el.checked
                   : el.value;
-        try {
+          }
           await call(action, d);
-          $("modal").close();
+          if (f.isConnected) $("modal").close();
           await refresh();
           toast("Gespeichert.");
         } catch (e) {
-          $("error").textContent = e.message;
+          if (f.isConnected) {
+            $("error").textContent = e.message || "Speichern fehlgeschlagen.";
+            $("error").scrollIntoView({ block: "nearest" });
+          }
+        } finally {
+          submit.disabled = false;
+          submit.textContent = "Speichern";
         }
       };
     }
