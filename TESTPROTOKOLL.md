@@ -24,4 +24,8 @@ Stand 20.12.2026. Keine Produktivinstallation, keine echten Push-Nachrichten und
 
 ## Reproduzieren
 
-Die regulären Tests verwenden `python -m pytest -q`. Für `python -m scripts.core_smoke` ist zusätzlich die lokale Core-Umgebung mit den benötigten Importabhängigkeiten erforderlich. Das Skript arbeitet ohne Zugangsdaten. Es startet keine externen Prüfungen. Die geplanten GitHub-Prüfungen für Marketplace und Hassfest wurden nicht ausgeführt.
+Die regulären Tests verwenden `python -m pytest -q`. Für `python -m scripts.core_smoke` ist zusätzlich die lokale Core-Umgebung mit den benötigten Importabhängigkeiten erforderlich. Das Skript arbeitet ohne Zugangsdaten. Es startet keine externen Prüfungen.
+
+## GitHub Actions
+
+Im [ersten Lauf](https://github.com/ljschmitt/hass-serverpulse/actions/runs/50667316945) bestanden die Offline-Tests und Hassfest. Die Marketplace-Action verweigerte die Prüfung des privaten Repositorys. Der Workflow führt diesen Schritt bei öffentlichen Repositorys aus. Die Marketplace-Validierung steht weiterhin aus.
