@@ -20,6 +20,7 @@ FILES = [
     "profile.py",
     "runtime.py",
     "sensor.py",
+    "storage.py",
     "worker.py",
     "frontend/panel.js",
     "frontend/card.js",

@@ -118,7 +118,13 @@ class Runtime:
         m = self.m
         key = d.get("id")
         if action == "state":
-            return self.state()
+            state = self.state()
+            state["storage"] = m.storage.info()
+            if state["storage"]["used_bytes"] >= state["storage"]["limit_bytes"] * 0.95:
+                state["health"].append(
+                    "Speicherreserve erreicht. Älteste Messwerte entfallen. Bei Platzmangel wird der Verlauf ausgesetzt."
+                )
+            return state
         if action == "history":
             return m.history(key)
         if action in ("delete", "maintenance", "test", "toggle"):

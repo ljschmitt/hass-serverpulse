@@ -352,6 +352,24 @@ aside .hint {
 .devices .hint {
   margin: 6px 3px 0;
 }
+.storage {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+.storage .pair {
+  padding: 0;
+  margin-bottom: 6px;
+}
+.storage progress {
+  display: block;
+  width: 100%;
+  height: 9px;
+  margin-bottom: 8px;
+  accent-color: var(--green);
+}
+#customLimit[hidden] {
+  display: none;
+}
 .actions {
   justify-content: flex-end;
   flex-wrap: wrap;
@@ -805,7 +823,7 @@ dialog h3 {
       if (missing.length)
         issues.push("Empfänger fehlt · " + missing.map(phone).join(", "));
       $("stamp").textContent =
-        "Stand " + when(data.now) + " · " + data.zone + " · v0.2.0-beta.6";
+        "Stand " + when(data.now) + " · " + data.zone + " · v0.2.0-beta.7";
       $("issues").innerHTML = issues.map((x) => notice(x)).join("");
       const alarms = services.filter((t) => t.alarm);
       $("incidents").innerHTML =
@@ -956,6 +974,29 @@ dialog h3 {
         try {
           const d = id ? { id } : {};
           if (devicePicker) d.receiver = [];
+          if (action === "settings") {
+            d.limit_mb =
+              $("limitChoice").value === "custom"
+                ? $("limitValue").valueAsNumber
+                : Number($("limitChoice").value);
+            const pageBytes = data.storage?.page_bytes;
+            if (
+              pageBytes &&
+              d.limit_mb < data.settings.limit_mb &&
+              data.storage.file_bytes / pageBytes >=
+                Math.floor(
+                  Math.floor((d.limit_mb * 1000000) / pageBytes) * 0.95,
+                )
+            ) {
+              if (
+                !confirm(
+                  "Datenbank verkleinern? Die ältesten Messwerte können dauerhaft gelöscht werden. Vorfälle bleiben erhalten.",
+                )
+              )
+                return;
+              d.confirm_trim = true;
+            }
+          }
           // Home Assistant's shadow DOM form.elements iterator throws.
           for (const el of f.querySelectorAll("input[name], select[name]")) {
             if (el.name === "receiver") {
@@ -1033,6 +1074,11 @@ dialog h3 {
     }
     function prefs() {
       const s = data.settings;
+      const limit = s.limit_mb ?? 64;
+      const sizes = [8, 16, 32, 50, 64, 100, 128, 256, 512, 1024];
+      const choice = sizes.includes(limit) ? limit : "custom";
+      const mb = (bytes) =>
+        (bytes / 1000000).toLocaleString("de-DE", { maximumFractionDigits: 2 });
       form(
         "Einstellungen",
         picker("Standortmeldungen und neue Ziele", s.receiver) +
@@ -1047,9 +1093,38 @@ dialog h3 {
             incidents: "Vorfälle in Tagen",
           })
             .map(([k, n]) => field(k, n, s[k], "number"))
-            .join(""),
+            .join("") +
+          '<div class="wide storage">' +
+          (data.storage
+            ? pair(
+                "ServerPulse-Datenbank",
+                mb(data.storage.file_bytes) + " von " + limit + " MB",
+              ) +
+              '<progress aria-label="Belegter Speicher" max="' +
+              data.storage.limit_bytes +
+              '" value="' +
+              data.storage.used_bytes +
+              '"></progress>' +
+              '<p class="hint">' +
+              mb(data.storage.used_bytes) +
+              " MB mit Daten belegt. Freie Seiten werden wiederverwendet.</p>"
+            : "") +
+          '</div><label>Speicherlimit<select id="limitChoice">' +
+          sizes.map((n) => opt(n, n + " MB", choice)).join("") +
+          opt("custom", "Eigener Wert …", choice) +
+          '</select></label><label id="customLimit">Eigener Wert (8–4096 MB)' +
+          '<input id="limitValue" type="number" min="8" max="4096" required value="' +
+          limit +
+          '"></label>' +
+          '<p class="wide hint">Bei 95 % Belegung entfernt ServerPulse die ältesten Messwerte. Das Limit gilt nur für die ServerPulse-Datenbank. Vorfälle behalten ihre eigene Aufbewahrungsfrist.</p>',
         "settings",
       );
+      $("limitChoice").onchange = () => {
+        const custom = $("limitChoice").value === "custom";
+        $("customLimit").hidden = !custom;
+        $("limitValue").disabled = !custom;
+      };
+      $("limitChoice").onchange();
     }
     function maintenance(t) {
       form(

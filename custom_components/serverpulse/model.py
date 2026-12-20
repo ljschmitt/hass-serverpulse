@@ -6,6 +6,7 @@ import uuid
 from urllib.parse import urlsplit
 
 from .probe import parse
+from .storage import Storage
 
 DEFAULTS = {
     "remind": 24,
@@ -177,6 +178,8 @@ class Monitor:
                     }
                 )
             self.commit()
+        self.storage = Storage(self.db)
+        self.settings["limit_mb"] = self.storage.start(self.settings.get("limit_mb"))
 
     @property
     def targets(self):
@@ -210,6 +213,10 @@ class Monitor:
             number(d, k, lo, hi)
         check(d["urgent"] < d["warn"], "Die dringende Warnung muss später liegen.")
         selected = recipients(d.get("receiver"))
+        self.storage.resize(
+            d.get("limit_mb", self.settings["limit_mb"]), d.get("confirm_trim") is True
+        )
+        self.settings["limit_mb"] = self.storage.limit_mb
         self.remove_unselected("site", self.settings["receiver"], selected)
         self.settings.update({k: d[k] for k in DEFAULTS if k != "receiver"})
         self.settings["receiver"] = selected
@@ -327,6 +334,8 @@ class Monitor:
                 t.update(gap=True, fail=0, first=None, next=0)
 
     def sample(self, t, ts, category, r):
+        if not self.storage.make_room():
+            return
         self.db.execute(
             "INSERT INTO samples VALUES(?,?,?,?,?,?,?,?)",
             (

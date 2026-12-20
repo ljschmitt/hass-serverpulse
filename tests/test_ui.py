@@ -175,16 +175,24 @@ async def test_screen(m):
         assert await selected.input_value() == PHONE
         await page.get_by_label("LAB TABLET").check()
         await page.screenshot(path="build/recipients.png")
+        await expect(page.locator("#limitChoice")).to_have_value("64")
+        await page.locator("#limitChoice").select_option("32")
         await page.locator("[name=remind]").fill("0")
         await page.get_by_text("Speichern", exact=True).click()
         await page.locator("#modal").wait_for(state="hidden", timeout=2500)
         assert m.settings["remind"] == 0
+        assert m.settings["limit_mb"] == 32
         assert m.settings["receiver"] == [PHONE, tablet]
         assert all(t["receiver"] == [PHONE] for t in m.targets.values())
         await page.get_by_role("button", name="Einstellungen").click()
         await expect(selected).to_have_count(2)
         assert await page.locator("[name=remind]").input_value() == "0"
-        await page.locator("#close").click()
+        await expect(page.locator("#limitChoice")).to_have_value("32")
+        await page.locator("#limitChoice").select_option("custom")
+        await page.locator("#limitValue").fill("75")
+        await page.get_by_text("Speichern", exact=True).click()
+        await page.locator("#modal").wait_for(state="hidden")
+        assert m.settings["limit_mb"] == 75
         await page.locator("#add").click()
         await expect(selected).to_have_count(2)
         await page.locator("[name=name]").fill("Labortest")

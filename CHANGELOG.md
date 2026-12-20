@@ -1,5 +1,10 @@
 # Änderungen
 
+## 0.2.0-beta.7
+
+- Das Speicherlimit für die ServerPulse-Datenbank lässt sich in den Einstellungen auswählen oder als eigener Wert in MB eingeben. Die Anzeige zeigt Dateigröße und belegten Platz.
+- Bei 95 % Belegung werden die ältesten Messwerte entfernt. Zeitliche Aufbewahrung, Vorfälle und ausstehende Nachrichten bleiben von dieser Platzbereinigung getrennt. Eine Verkleinerung mit möglichem Datenverlust erfordert eine Bestätigung.
+
 ## 0.2.0-beta.6
 
 - Titel und Schließen-Schaltfläche bleiben in allen Dialogen sichtbar, auch beim Scrollen durch lange Messverläufe und Formulare.
