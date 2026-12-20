@@ -8,10 +8,10 @@ from .const import PROFILE
 
 
 def load_profile(config_dir):
-    for path in (Path(config_dir) / PROFILE, Path(__file__).with_name(PROFILE)):
-        if path.is_file():
-            data = json.loads(path.read_text(encoding="utf-8-sig"))
-            return data.get("targets", []), data.get("receiver", "")
+    path = Path(config_dir) / PROFILE
+    if path.is_file():
+        data = json.loads(path.read_text(encoding="utf-8-sig"))
+        return data.get("targets", []), data.get("receiver", "")
     return [], ""
 
 

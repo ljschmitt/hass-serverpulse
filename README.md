@@ -1,14 +1,14 @@
 # ServerPulse
 
-Lokale Beta 0.2.0-beta.2 für Home Assistant Core ab 2026.12.0. Die Integration überwacht von Home Assistant aus öffentliche HTTP- und HTTPS-Dienste, Plesk, Nextcloud und TLS-Zertifikate. Sie misst die Erreichbarkeit, keine Betriebssystemlaufzeit. Der Code ist für den Marketplace vorbereitet. Eine Veröffentlichung, ein Eintrag im Standardkatalog und ein Test auf einer produktiven Installation stehen aus.
+Beta 0.2.0-beta.2 für Home Assistant Core ab 2026.12.0. Die Integration überwacht von Home Assistant aus öffentliche HTTP- und HTTPS-Dienste, Plesk, Nextcloud und TLS-Zertifikate. Sie misst die Erreichbarkeit, keine Betriebssystemlaufzeit. Der Code ist für den Marketplace vorbereitet. Die Installation erfolgt über das benutzerdefinierte Repository. Die Beta ist noch nicht für den allgemeinen Dauerbetrieb abgenommen.
 
 ## Aufbau und Installation
 
 Die Repository-Wurzel enthält `hacs.json`, `Version` und genau eine Integration unter `custom_components/serverpulse`. Das Panel und die Dashboard-Karte sind enthalten. Ein eigener Container, ein Broker oder ein Zugriffstoken sind nicht erforderlich.
 
-1. Vor dem Test ein Backup erstellen. Eine getrennte HA-Testinstanz verwenden. Das lokale ZIP wird in das Konfigurationsverzeichnis entpackt, sodass `custom_components/serverpulse/manifest.json` direkt unterhalb dieses Verzeichnisses liegt. Keine bestehende Konfiguration überschreiben. Das ZIP ist kein Home-Assistant-Backup.
-2. Der Quellcode liegt im privaten [ServerPulse-Repository](https://github.com/ljschmitt/hass-serverpulse). Nach einer öffentlichen Freigabe ist die Installation über den Marketplace als benutzerdefiniertes Repository der Kategorie **Integration** vorgesehen.
-3. Home Assistant neu starten. Unter **Einstellungen → Geräte & Dienste → Integration hinzufügen** nach **ServerPulse** suchen. Den Empfänger für Standortmeldungen und neue Ziele auswählen. Ein Strich steht für deaktivierten Push. Der erste Start erzeugt ausschließlich pausierte Ziele.
+1. Ein Backup der Home-Assistant-Konfiguration erstellen. Für die Beta empfiehlt sich eine Testinstanz.
+2. Unter **Einstellungen → Marketplace → Über Link hinzufügen** das [ServerPulse-Repository](https://github.com/ljschmitt/hass-serverpulse) als `https://github.com/ljschmitt/hass-serverpulse` eintragen. Falls gefragt, den Typ **Integration** wählen. Anschließend ServerPulse im Marketplace öffnen und installieren.
+3. Nur bei entsprechender Meldung Core neu starten. Unter **Einstellungen → Geräte & Dienste → Integration hinzufügen** nach **ServerPulse** suchen. Den Empfänger für Standortmeldungen und neue Ziele auswählen. Ein Strich steht für deaktivierten Push. Der erste Start erzeugt ausschließlich pausierte Ziele.
 4. Über **ServerPulse** in der Seitenleiste die Ziele kontrollieren. Die Verwaltung setzt ein aktives Administratorkonto voraus. Das Panel verwendet die authentifizierte Home-Assistant-WebSocket-Verbindung. Für die spätere Verwaltung ist keine Änderung an YAML erforderlich.
 5. Die optionale Dashboard-Karte wird wie bei der Anycubic-Integration mitgeliefert. Unter **Einstellungen → Dashboards → Ressourcen** die URL `/serverpulse-card.js` als **JavaScript-Modul** eintragen. Im Dashboard eine manuelle Karte hinzufügen.
 
@@ -65,4 +65,4 @@ python scripts/sync_version.py --check
 python package.py
 ```
 
-Die ZIP-Datei in `build/` enthält nur den Integrationsordner. Die Option `--private` erzeugt mit einem separat bereitgestellten Profil zusätzlich eine persönliche ZIP-Datei. Diese darf nicht veröffentlicht werden. CI-Vorlagen für Marketplace, Hassfest und lokale Tests liegen unter `.github/workflows/`.
+Die ZIP-Datei in `build/` enthält ausschließlich die Integration. Persönliche Prüfziele und Empfänger gehören in die lokale Home-Assistant-Konfiguration. Für Fehlerberichte, Screenshots und Tests ausschließlich fiktive Daten verwenden. CI-Prüfungen für Marketplace, Hassfest und lokale Tests liegen unter `.github/workflows/`.

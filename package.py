@@ -1,6 +1,5 @@
-"""Build separate local and shareable ZIPs, never include the private seed in the repository."""
+"""Package only the allowlisted integration files. Local settings stay outside."""
 
-import argparse
 import json
 import subprocess
 import sys
@@ -29,14 +28,13 @@ FILES = [
     "translations/en.json",
     "manifest.json",
 ]
-PROFILE = "serverpulse_profile.json"
 
 
-def bundle(private):
+def bundle():
     version = (ROOT / "Version").read_text().strip()
     outdir = ROOT / "build"
     outdir.mkdir(exist_ok=True)
-    name = "ServerPulse-" + version + ("-privat" if private else "") + ".zip"
+    name = "ServerPulse-" + version + ".zip"
     files = {(COMP / f).as_posix(): (ROOT / COMP / f).read_bytes() for f in FILES}
     for path, blob in files.items():
         if path.endswith(".json"):
@@ -45,15 +43,6 @@ def bundle(private):
             compile(blob, path, "exec")
         if b"SUPERVISOR_TOKEN" in blob or b"HA_TOKEN" in blob:
             raise ValueError(path)
-    profile = outdir / PROFILE
-    if profile.exists():
-        p = json.loads(profile.read_text(encoding="utf-8"))
-        secrets = [p["receiver"]] + [t[2] for t in p["targets"]]
-        for data in files.values():
-            if any(secret and secret.encode() in data for secret in secrets):
-                raise ValueError("Private configuration found in source")
-    if private:
-        files[PROFILE] = profile.read_bytes()
     with ZipFile(outdir / name, "w", ZIP_DEFLATED) as z:
         for path, blob in files.items():
             z.writestr(path, blob)
@@ -64,12 +53,7 @@ def bundle(private):
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--private", action="store_true")
-    args = parser.parse_args()
     subprocess.run(
         [sys.executable, str(ROOT / "scripts/sync_version.py"), "--check"], check=True
     )
-    bundle(False)
-    if args.private:
-        bundle(True)
+    bundle()

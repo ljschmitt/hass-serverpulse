@@ -20,7 +20,7 @@ class ServerPulseFlow(config_entries.ConfigFlow, domain=DOMAIN):
         _, preferred = await self.hass.async_add_executor_job(
             load_profile, self.hass.config.config_dir
         )
-        options = {"": "â€”"}
+        options = {"": "\u2014"}
         options.update(
             {
                 name: name.removeprefix("mobile_app_").replace("_", " ").upper()
