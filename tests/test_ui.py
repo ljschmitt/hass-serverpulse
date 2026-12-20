@@ -3,8 +3,69 @@ import time
 
 from conftest import PHONE, FakeHA
 from playwright.async_api import async_playwright, expect
+from test_monitor import FAIL, OK
 
 from custom_components.serverpulse.runtime import Runtime
+
+
+async def test_activate_and_receive_first_result(m):
+    rt = Runtime(m, FakeHA())
+    rt.ha.receivers = [PHONE]
+    key = next(iter(m.targets))
+    actions = []
+
+    async def command(msg):
+        actions.append(msg["action"])
+        return await rt.action(msg["action"], msg["data"])
+
+    async with async_playwright() as pw:
+        browser = await pw.chromium.launch(
+            channel=os.getenv("BROWSER_CHANNEL", "chrome")
+        )
+        page = await browser.new_page(locale="de-DE")
+        page.set_default_timeout(3000)
+        await page.clock.install()
+        await page.expose_function("manage", command)
+        await page.set_content("<serverpulse-panel></serverpulse-panel>")
+        await page.add_script_tag(
+            path="custom_components/serverpulse/frontend/panel.js", type="module"
+        )
+        await page.evaluate("""async()=>{await customElements.whenDefined("serverpulse-panel");
+          document.querySelector("serverpulse-panel").hass={callWS:window.manage}}""")
+        row = page.locator("#services .row").first
+        badge = row.locator(".badge")
+        await expect(badge).to_have_text("Pausiert")
+        await row.click()
+        await page.locator("#edit").click()
+        await page.locator("[name=name]").fill("Testseite")
+        await page.locator("[name=enabled]").check()
+        await page.get_by_text("Speichern", exact=True).click()
+        await expect(page.locator("#modal")).to_be_hidden()
+        await expect(row.locator("b")).to_have_text("Testseite")
+        await expect(badge).to_have_text("Erste Prüfung", timeout=1500)
+        assert m.targets[key]["enabled"]
+        m.record(m.targets[key], OK, int(time.time()))
+        await page.clock.fast_forward(1200)
+        await expect(badge).to_have_text("Verfügbar", timeout=1500)
+        await expect(row).to_contain_text("240 ms")
+        await row.click()
+        await page.locator("#toggle").click()
+        await expect(badge).to_have_text("Pausiert")
+        await page.locator("#summary").get_by_text("Pausiert").click()
+        await row.click()
+        page.once("dialog", lambda dialog: dialog.accept())
+        await page.locator("#toggle").click()
+        await expect(badge).to_have_text("Erste Prüfung", timeout=1500)
+        await row.click()
+        await expect(page.locator("#modalTitle")).to_have_text("Testseite")
+        m.record(m.targets[key], FAIL, int(time.time()))
+        await page.clock.fast_forward(1200)
+        await expect(badge).to_have_text("Verdacht", timeout=1500)
+        await expect(page.locator("#content")).to_contain_text("Zeitüberschreitung")
+        await page.locator("#close").click()
+        assert actions.count("toggle") == 2 and actions.count("save") == 1
+        assert "test" not in actions and not rt.ha.sent
+        await browser.close()
 
 
 async def test_status_filters(m):

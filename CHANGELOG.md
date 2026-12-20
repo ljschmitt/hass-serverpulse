@@ -1,5 +1,11 @@
 # Änderungen
 
+## 0.2.0-beta.8
+
+- Nach dem Aktivieren zeigt das Panel „Erste Prüfung“ und übernimmt das Ergebnis automatisch in Liste und geöffnete Details. Die Überwachung führt dafür keine zusätzliche Testanfrage aus.
+- Ein Filter, der den gerade geänderten Dienst ausblenden würde, wird zurückgesetzt. Passende Filter bleiben ausgewählt.
+- Wird ein Dienst während seiner ersten Prüfung erneut bearbeitet, startet der nächste Prüflauf mit den geänderten Daten, sobald die bisherige Prüfung abgeschlossen ist.
+
 ## 0.2.0-beta.7
 
 - Das Speicherlimit für die ServerPulse-Datenbank lässt sich in den Einstellungen auswählen oder als eigener Wert in MB eingeben. Die Anzeige zeigt Dateigröße und belegten Platz.

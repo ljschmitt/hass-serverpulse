@@ -138,6 +138,12 @@ class Runtime:
             )
         if action == "save":
             key = m.save(d)
+            # A save replaces the target object. An in-flight probe for the
+            # previous object will be discarded, so don't wait a full interval.
+            target = m.targets[key]
+            task = self.running.get(key)
+            if target["enabled"] and not target["last"] and task and not task.done():
+                target["next"] = 0
         elif action == "toggle":
             m.save(dict(t, enabled=not t["enabled"]))
         elif action == "settings":

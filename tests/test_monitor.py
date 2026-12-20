@@ -216,6 +216,25 @@ async def test_retry(m):
     assert ha.push.await_count == 1
 
 
+async def test_edit_while_first_check_is_running(m, monkeypatch):
+    ha = FakeHA()
+    ha.receivers = [PHONE]
+    rt = Runtime(m, ha)
+    target = active(m)
+    key = target["id"]
+    probe = AsyncMock(side_effect=[FAIL, OK])
+    monkeypatch.setattr(main, "probe", probe)
+    now = int(time.time())
+    rt.schedule(now)
+    await rt.action("save", dict(target, name="Edited"))
+    await rt.running[key]
+    assert m.targets[key]["last"] is None
+    rt.schedule(now + 1)
+    await rt.running[key]
+    assert probe.await_count == 2
+    assert m.history(key)["counts"] == {"Erfolg": 1}
+
+
 async def test_scheduler(m, monkeypatch):
     rt = Runtime(m, None)
     event = asyncio.Event()

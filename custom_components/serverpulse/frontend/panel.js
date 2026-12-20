@@ -12,7 +12,7 @@ class ServerPulsePanel extends HTMLElement {
     this.mount();
   }
   disconnectedCallback() {
-    clearInterval(this.timer);
+    this.cleanup?.();
     this.active = false;
   }
   mount() {
@@ -277,6 +277,10 @@ aside h2 {
 .good {
   color: #056555;
   background: #def6eb;
+}
+.checking {
+  color: #17557a;
+  background: #e5f3fd;
 }
 .bad {
   color: #9e2d38;
@@ -723,8 +727,15 @@ dialog h3 {
         throw Error(e.message || "Home Assistant ist nicht erreichbar.");
       }
     }
+    const firstCheck = (t) =>
+      t.enabled &&
+      !t.last &&
+      t.status === "Unbekannt" &&
+      (!t.next || data.now <= t.next - t.interval + t.timeout + 2);
+    const statusText = (t) => (firstCheck(t) ? "Erste Prüfung" : t.status);
     const tone = (s) =>
       ({
+        "Erste Prüfung": "checking",
         Verfügbar: "good",
         Störung: "bad",
         Verdacht: "warn",
@@ -741,9 +752,9 @@ dialog h3 {
         "</b><small>" +
         esc([t.group, new URL(t.url).host, r.ip].filter(Boolean).join(" · ")) +
         '</small></span><span class="badge ' +
-        tone(t.status) +
+        tone(statusText(t)) +
         '">' +
-        esc(t.status) +
+        esc(statusText(t)) +
         "</span>" +
         (ref
           ? ""
@@ -823,7 +834,7 @@ dialog h3 {
       if (missing.length)
         issues.push("Empfänger fehlt · " + missing.map(phone).join(", "));
       $("stamp").textContent =
-        "Stand " + when(data.now) + " · " + data.zone + " · v0.2.0-beta.7";
+        "Stand " + when(data.now) + " · " + data.zone + " · v0.2.0-beta.8";
       $("issues").innerHTML = issues.map((x) => notice(x)).join("");
       const alarms = services.filter((t) => t.alarm);
       $("incidents").innerHTML =
@@ -912,16 +923,59 @@ dialog h3 {
         } else if (!selected.length) prefs();
       };
     }
-    async function refresh() {
+    let revision = 0,
+      poll,
+      stopped = false,
+      deferred = false,
+      revealId;
+    async function refresh(changedId) {
+      if (stopped) return;
+      if (changedId) revealId = changedId;
+      deferred = false;
+      clearTimeout(poll);
+      const request = ++revision;
+      let delayMs = 15000;
       try {
-        data = await call("state");
+        const fresh = await call("state");
+        if (stopped || revision !== request) return;
+        data = fresh;
+        const changed = data.targets.find((t) => t.id === revealId);
+        revealId = undefined;
+        if (changed && changed.kind !== "reference") {
+          // Don't hide the edited service behind a filter it just stopped matching.
+          if (!filters[activeFilter][1](changed)) activeFilter = "all";
+          if ($("filter").value && $("filter").value !== changed.group)
+            $("filter").value = "";
+        }
         render();
+        if (data.targets.some(firstCheck)) delayMs = 1000;
+        const waiting = $("content").querySelector("[data-first-check]");
+        if (waiting && $("modal").open) {
+          const current = data.targets.find(
+            (t) => t.id === waiting.dataset.firstCheck,
+          );
+          if (current && !firstCheck(current)) await detail(current, waiting);
+        }
       } catch (e) {
+        if (stopped || revision !== request) return;
         $("issues").innerHTML = notice(
           "Keine aktuellen Daten. " + e.message,
           "bad",
         );
+      } finally {
+        if (!stopped && revision === request)
+          poll = setTimeout(() => {
+            poll = undefined;
+            pollIfVisible();
+          }, delayMs);
       }
+    }
+    function pollIfVisible() {
+      if (stopped) return;
+      deferred =
+        document.hidden ||
+        ($("modal").open && !$("content").querySelector("[data-first-check]"));
+      if (!deferred) refresh();
     }
     function modal(title, body) {
       $("modalTitle").textContent = title;
@@ -1018,10 +1072,14 @@ dialog h3 {
             )
           )
             return;
-          await call(action, d);
+          const saved = await call(action, d);
           if (f.isConnected) $("modal").close();
-          await refresh();
-          toast("Gespeichert.");
+          await refresh(action === "save" ? saved.id : undefined);
+          toast(
+            action === "save" && d.enabled
+              ? "Gespeichert. Überwachung aktiv."
+              : "Gespeichert.",
+          );
         } catch (e) {
           if (f.isConnected) {
             $("error").textContent = e.message || "Speichern fehlgeschlagen.";
@@ -1143,13 +1201,18 @@ dialog h3 {
         t.id,
       );
     }
-    async function detail(t) {
+    async function detail(t, waiting) {
       try {
-        const h = await call("history/" + t.id),
-          r = t.result;
+        const h = await call("history/" + t.id);
+        if (stopped || (waiting && (!waiting.isConnected || !$("modal").open)))
+          return;
+        t = data.targets.find((current) => current.id === t.id);
+        if (!t) return;
+        const r = t.result;
+        const scroll = waiting ? $("modalBody").scrollTop : 0;
         modal(
           t.name,
-          pair("Status", t.status) +
+          pair("Status", statusText(t)) +
             pair("Adresse", t.url) +
             pair("Ziel-IP", r.ip) +
             pair("HTTP", r.code) +
@@ -1210,11 +1273,18 @@ dialog h3 {
               .join("") || "Keine Daten") +
             "</div>",
         );
+        if (firstCheck(t)) {
+          $("toggle").dataset.firstCheck = t.id;
+          if ($("test")) $("test").disabled = true;
+        }
+        $("modalBody").scrollTop = scroll;
         $("edit").onclick = () => edit(t);
         $("maint").onclick = () => maintenance(t);
         for (const a of ["toggle", "delete", "test"])
           if ($(a))
             $(a).onclick = async () => {
+              const button = $(a);
+              if (button.disabled) return;
               if (
                 a === "delete" &&
                 !confirm("Ziel und Verlauf unwiderruflich löschen?")
@@ -1226,6 +1296,7 @@ dialog h3 {
                 !confirm("Regelmäßige Prüfungen für " + t.name + " starten?")
               )
                 return;
+              button.disabled = true;
               try {
                 const v = await call(a, { id: t.id });
                 if (a === "test")
@@ -1237,10 +1308,18 @@ dialog h3 {
                   );
                 else {
                   $("modal").close();
-                  await refresh();
+                  await refresh(a === "toggle" ? t.id : undefined);
+                  if (a === "toggle")
+                    toast(
+                      t.enabled
+                        ? "Überwachung pausiert."
+                        : "Überwachung aktiv.",
+                    );
                 }
               } catch (e) {
                 $("error").textContent = e.message;
+              } finally {
+                button.disabled = false;
               }
             };
       } catch (e) {
@@ -1251,14 +1330,25 @@ dialog h3 {
     $("prefs").onclick = () => data && prefs();
     $("add").onclick = () => data && edit();
     $("filter").onchange = renderServices;
-    root.addEventListener("click", (ev) => {
+    const selectRow = (ev) => {
       const el = ev.target.closest("[data-id]");
       if (el) detail(data.targets.find((t) => t.id === el.dataset.id));
-    });
+    };
+    const onClose = () => {
+      if (deferred) pollIfVisible();
+    };
+    root.addEventListener("click", selectRow);
+    document.addEventListener("visibilitychange", pollIfVisible);
+    $("modal").addEventListener("close", onClose);
+    host.cleanup = () => {
+      stopped = true;
+      clearTimeout(timer);
+      clearTimeout(poll);
+      document.removeEventListener("visibilitychange", pollIfVisible);
+      root.removeEventListener("click", selectRow);
+      $("modal").removeEventListener("close", onClose);
+    };
     refresh();
-    host.timer = setInterval(() => {
-      if (!document.hidden && !$("modal").open) refresh();
-    }, 15000);
   }
 }
 if (!customElements.get("serverpulse-panel"))

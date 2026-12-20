@@ -1,10 +1,12 @@
 # ServerPulse
 
-Beta 0.2.0-beta.7 für Home Assistant Core ab 2026.12.0. Die Integration überwacht von Home Assistant aus öffentliche HTTP- und HTTPS-Dienste, Plesk, Nextcloud und TLS-Zertifikate. Sie misst die Erreichbarkeit, keine Betriebssystemlaufzeit. Der Code ist für den Marketplace vorbereitet. Die Installation erfolgt über das benutzerdefinierte Repository. Die Beta ist noch nicht für den allgemeinen Dauerbetrieb abgenommen.
+Beta 0.2.0-beta.8 für Home Assistant Core ab 2026.12.0. Die Integration überwacht von Home Assistant aus öffentliche HTTP- und HTTPS-Dienste, Plesk, Nextcloud und TLS-Zertifikate. Sie misst die Erreichbarkeit, keine Betriebssystemlaufzeit. Der Code ist für den Marketplace vorbereitet. Die Installation erfolgt über das benutzerdefinierte Repository. Die Beta ist noch nicht für den allgemeinen Dauerbetrieb abgenommen.
 
 Die vier Kacheln über der Diensteliste sind Filter. Wähle **Verfügbar**, **Offene Vorfälle** oder **Pausiert**. Mit **Dienste** oder einem zweiten Klick auf die aktive Kachel siehst du wieder alle Dienste der gewählten Gruppe. Ein Vorfall am Messstandort zählt gruppenübergreifend und bleibt wie alle Warnungen sichtbar. Die Auswahl ändert nur die Ansicht und bleibt bei automatischen Aktualisierungen erhalten.
 
 Die Liste zeigt zuerst bestätigte Störungen, direkt danach Dienste mit dem Status **Verdacht**. Nach einer erfolgreichen Prüfung rückt der Dienst wieder an seine ursprüngliche Position.
+
+Nach dem Aktivieren zeigt das Panel **Erste Prüfung**. Es fragt den Stand der ersten Messung jede Sekunde bei Home Assistant ab. Das Ergebnis erscheint automatisch in der Liste und in den geöffneten Details. Danach gilt wieder der normale Aktualisierungstakt von 15 Sekunden. Würde der aktuelle Filter den gerade bearbeiteten Dienst ausblenden, hebt das Panel diesen Filter auf.
 
 ## Aufbau und Installation
 
