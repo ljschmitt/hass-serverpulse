@@ -834,7 +834,7 @@ dialog h3 {
       if (missing.length)
         issues.push("Empfänger fehlt · " + missing.map(phone).join(", "));
       $("stamp").textContent =
-        "Stand " + when(data.now) + " · " + data.zone + " · v0.2.0-beta.9";
+        "Stand " + when(data.now) + " · " + data.zone + " · v0.2.0-beta.10";
       $("issues").innerHTML = issues.map((x) => notice(x)).join("");
       const alarms = services.filter((t) => t.alarm);
       $("incidents").innerHTML =

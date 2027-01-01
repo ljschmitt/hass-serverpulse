@@ -1,6 +1,10 @@
-# Lokale Entwicklungsprüfung 0.2.0-beta.9
+# Lokale Entwicklungsprüfung 0.2.0-beta.10
 
 Für die Entwicklungstests wurden weder echte Push-Nachrichten versendet noch überwachte Domains abgefragt. Die Ergebnisse sind Entwicklungsnachweise. Die Abnahme aller Muss-Anforderungen steht aus.
+
+## Marketplace und Paket
+
+`tests/test_package.py` erstellt das ZIP in einem temporären Verzeichnis und prüft den Lizenztext, die Monitoring-Kategorie und die Abmessungen der hellen und dunklen PNG-Symbole bei einfacher und doppelter Auflösung.
 
 ## HA-Sicherung
 

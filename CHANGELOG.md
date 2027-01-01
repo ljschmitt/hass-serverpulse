@@ -1,5 +1,11 @@
 # Änderungen
 
+## 0.2.0-beta.10
+
+- ServerPulse erhält ein grünes Schild mit Pulslinie und den Initialen SP für helle und dunkle Oberflächen.
+- Der Marketplace ordnet die Integration der Kategorie Monitoring zu. Das Repository enthält die MIT-Lizenz und passende GitHub-Themen.
+- Das ZIP-Paket enthält die Lizenz und alle vier Symbolvarianten. Die Überwachung und die gespeicherten Einstellungen bleiben unverändert.
+
 ## 0.2.0-beta.9
 
 - ServerPulse hält SQLite-Schreibvorgänge während der HA-Sicherung an. Das Rollback-Journal wird beim Commit geleert und bleibt für die Sicherung erreichbar.
