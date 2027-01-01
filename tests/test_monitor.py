@@ -110,6 +110,34 @@ def test_warnings(m):
     assert len(seen) == 3 and "erneuert" in seen[-1]
 
 
+def test_host_restart_with_healthy_references(m):
+    a, b, panel, web, other = [active(m, i) for i in [6, 7, 0, 1, 2]]
+    unavailable = dict(FAIL, error="HTTP 503", code=503)
+    for i, (panel_result, web_result) in enumerate(
+        [(OK, OK), (FAIL, FAIL), (FAIL, FAIL), (OK, unavailable), (OK, OK)]
+    ):
+        now = NOW + i * 60
+        for t in (a, b, other):
+            m.record(t, OK, now)
+        m.record(panel, panel_result, now)
+        m.record(web, web_result, now)
+        assert not m.data["site"]
+        messages = pop(m)
+        if i == 2:
+            assert [x["id"] for x in messages] == [panel["id"], web["id"]]
+            assert all("Störung" in x["title"] for x in messages)
+        elif i in (3, 4):
+            (recovery,) = messages
+            assert recovery["id"] == (panel if i == 3 else web)["id"]
+            assert "Entwarnung" in recovery["title"]
+        else:
+            assert not messages
+    for t, minutes in ((panel, 2), (web, 3)):
+        (incident,) = m.history(t["id"])["incidents"]
+        assert incident["end"] - incident["start"] == minutes * 60
+        assert not incident["gap"]
+
+
 def test_location(m):
     a, b, p, w = [active(m, i) for i in [6, 7, 0, 1]]
     for i in range(3):
@@ -126,6 +154,32 @@ def test_location(m):
     m.record(p, FAIL, NOW + 240)
     assert [x["id"] for x in pop(m)] == [p["id"]]
     assert m.history(w["id"])["availability"] == 100
+
+
+async def test_location_with_push_offline(m):
+    a, b, panel, web = [active(m, i) for i in [6, 7, 0, 1]]
+    ha = FakeHA()
+    rt = Runtime(m, ha)
+    for i in range(3):
+        for t in (a, b, panel, web):
+            m.record(t, FAIL, NOW + i * 60)
+    await rt.dispatch()
+    await rt.dispatch()
+    (pending,) = rt.state()["pending"]
+    assert pending["tries"] == 1 and not ha.sent
+    ha.receivers = [PHONE]
+    for t in (a, b, web):
+        m.record(t, OK, NOW + 180)
+    m.record(panel, FAIL, NOW + 180)
+    await rt.dispatch()
+    assert [title for _, title, _ in ha.sent] == ["Standortprüfung"]
+    assert "wieder erreichbar" in ha.sent[0][2]
+    m.record(panel, FAIL, NOW + 240)
+    await rt.dispatch()
+    await rt.dispatch()
+    assert len(ha.sent) == 2 and ha.sent[1][1] == "Störung · " + panel["name"]
+    assert not rt.state()["pending"]
+    assert not m.history(web["id"])["incidents"]
 
 
 def test_maintenance(m):

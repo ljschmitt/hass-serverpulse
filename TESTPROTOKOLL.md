@@ -1,6 +1,25 @@
-# Lokale Entwicklungsprüfung 0.2.0-beta.12
+# ServerPulse 1.0.0-rc.1 – Abnahme
 
-Für die Entwicklungstests wurden weder echte Push-Nachrichten versendet noch überwachte Domains abgefragt. Die Ergebnisse sind Entwicklungsnachweise. Die Abnahme aller Muss-Anforderungen steht aus.
+## Ergebnis für RC1
+
+70 Tests unter Python 3.14 mit Chrome bestanden. Ruff, die Syntaxprüfung beider JavaScript-Dateien, Versionsabgleich und Paketprüfung waren erfolgreich. Im isolierten Home Assistant Core 2026.12.4 blieb beim Löschen eines Ziels zunächst ein leeres Gerät zurück. Nach der Umstellung auf `async_remove_device` verschwanden das Gerät und seine Entitäten. Ein Regressionstest prüft, dass der Standort und fremde Geräte erhalten bleiben.
+
+Für den Praxisnachweis zählen auch die bisherigen Beta-Versionen. Im Betrieb blieben die Konfiguration und die Geräte- und Entitätskennungen beim Update erhalten. Während einer dokumentierten Anbieterwartung erfasste ServerPulse mehrere gleichzeitige Dienstausfälle und unterschiedliche Rückkehrzeiten. Beide Referenzen blieben erreichbar. Im betroffenen Zeitraum gab es keine Messlücke. Aus der Vorfallhistorie lässt sich der Empfang einzelner Push-Nachrichten nicht ableiten.
+
+### Isolierter Core-Test
+
+Das ZIP wurde in ein leeres Konfigurationsverzeichnis entpackt. Core startete mit echtem Einrichtungsdialog, Geräte- und Entitätsregister, HTTP, WebSocket und Benutzerverwaltung. Nur lokale Verbindungen waren zugelassen. Nicht benötigte Cloud- und Bluetooth-Importe waren ersetzt. Die Tests setzen keine funktionsfähigen externen Zusatzdienste voraus.
+
+- Ein Administrator legte ein Ziel an, benannte es um, lud die Integration neu und löschte es. Beim Umbenennen und Neuladen blieben die Kennungen gleich. Über HTTP geladene Panel- und Kartendateien stimmten bytegenau mit dem Paket überein.
+- Ein reguläres Konto sah keinen Panel-Eintrag. Der WebSocket lehnte Lesen und Speichern mit `unauthorized` ab.
+- Bei einem simulierten Ausfall nahm ein lokaler Testdienst die Meldung entgegen. Nach dem Beenden und erneuten Starten des Core-Prozesses blieb der Vorfall offen. Der nächste Erfolg erzeugte eine Messlücke im Verlauf und genau eine Entwarnung. Eine frische Instanz übernahm dieselbe gesicherte Störung ohne vorhandenen Empfänger und ohne Testversand.
+- Aus einer geprüften HA-Sicherung wurden nur die Integrationsdaten mit Konfigurationseintrag, zugehörigen Registereinträgen und SQLite-Datenbank in einem separaten Core wiederhergestellt. Einstellungen, Ziele, Empfängerzuordnungen, Kennungen, Messwerte und Vorfälle wurden geprüft. Automatische Abfragen und Versand waren dabei unterbunden. Ein vollständiger HAOS-Systemrestore war nicht Teil des Tests.
+
+### Last und Laufzeit
+
+Bei sechs Runden im Minutenabstand starteten alle 120 Prüfungen innerhalb von zehn Sekunden. Maximale Verzögerung 0,425 s, mediane Antwortzeit 86 ms, keine Überlappungen oder Fehler. Von 20 lokalen HTTPS-Zielen antwortete eines je Runde erst nach fünf Sekunden. Der Prozess einschließlich Testserver benötigte in 306,72 s insgesamt 1,453 s CPU-Zeit (0,47 % eines Kerns). Der höchste abgetastete residente Speicher lag bei 83,63 MiB. Diese Werte gelten für den lokalen Testrechner und den damaligen Testaufbau.
+
+Ein virtueller Tag mit 20 Zielen ergab 28.800 Messungen. Für RC1 ergänzen die bisherigen mehrtägigen Pi-Verläufe den Kurztest. Sie enthalten Abschlusszeitpunkte und gesonderte Lückenmarker. Die Startfrist lässt sich daraus nicht nachträglich messen. Ein durchgehender 24-Stunden-Lauf mit 20 Zielen auf dem Pi wird nicht als bestanden ausgewiesen.
 
 ## Beta 12
 
@@ -54,20 +73,35 @@ Beim Speichern in der vorherigen Beta löste die Iteration über die Formularfel
 
 ## Bezug zur Abnahme
 
-| Fälle | Lokaler Nachweis | Ausstehend |
-|---|---|---|
-| A01, A03 | Gerätezustände, stabile eindeutige Schlüssel, Hinzufügen, Umbenennen und Entfernen, Panelalarm getrennt von Website | Echte HA-Geräteverwaltung, Ressourcenregistrierung und Entitäts-IDs nach Neustart |
-| A02, A04, A05 | Kurzstörung ohne Alarm, Nextcloud-Antworten, falscher TLS-Hostname und unbekannte CA, Warnungen und Erneuerung | Testumgebung mit vollständigem DNS- und Zertifikatsweg |
-| A06, A07 | Gemeinsamer Ausfall, zeitversetzte Referenzen, erneute Bestätigung, Gruppenwartung | Test über wechselnde Netzwerkzustände am Messstandort |
-| A08, A09 | Erneutes Öffnen der Datenbank, Lücke, geschätzte Dauer, Rückstellung und Zusammenfassung, Ersatzdienst für Push | Core-Neustart, Bestätigung am freigegebenen Telefon und reale Wiederholung |
-| A10 | Rollenprüfung, gesperrte lokale Adressen, gemischte DNS-Antworten, Weiterleitung und Testgeheimnis | Vollständiger Benutzer- und Protokolltest mit echter HA-Oberfläche |
-| A11 | 19 Ziele liefen bei einer blockierten Prüfung weiter. Virtueller Tag mit 20 Zielen und 28.800 Ergebnissen | 24 reale Stunden auf dem Raspberry Pi einschließlich CPU, RAM und 99-Prozent-Frist |
-| A12, A13 | 80 Prozent aus acht Erfolgen und zwei Fehlern, ausgeschlossene Messungen, Aufbewahrung, SQLite-Wiederherstellung | HA-Sicherung und Wiederherstellung auf zweiter Testinstallation |
+| Fall | Nachweis für RC1 |
+|---|---|
+| A01 Einrichtung | Core-Register, Bedienung im Browser, manuelle Prüfung ohne Statistikeintrag, Pausieren und Löschen |
+| A02 Kurzstörung | Erfolg, Timeout und Erfolg ohne Alarm und Entwarnung |
+| A03 Panel | Getrennter Alarm bei erreichbarer Website. Zusätzlicher Test mit mehreren Diensten, stabilen Referenzen und verzögerter Rückkehr nach HTTP 503 |
+| A04 Nextcloud | Gesunder Status, Wartung, Upgrade, fehlende Felder und HTML mit HTTP 200 |
+| A05 TLS | Lokale HTTPS-Verbindungen mit 13, 2 und 90 Tagen Restlaufzeit, einmalige Warnungen, Erneuerung, falscher Hostname und unbekannte CA. DNS-Antworten im Test kontrolliert |
+| A06 Standort | Simulierter Ausfall beider Referenzen und mehrerer Dienste, unterbrochener Versand, eine Standortmeldung bei Rückkehr und erneute Bestätigung nur des verbleibenden Fehlers |
+| A07 Wartung | Gruppenwartung, verzögerte Ergebnisse, Fortbestand und Ende einer Störung |
+| A08 Neustart | Core-Prozessneustart mit offenem Vorfall, stabilen Kennungen, Messlücke und einmaliger Entwarnung |
+| A09 Push | Bisherige Empfangsbestätigung als Praxisnachweis. Ausfälle und Wiederholungen mit lokalen Testdiensten, kein neuer Telefonversand |
+| A10 Sicherheit | Echte HA-Rollen, gesperrte lokale Ziele und Weiterleitungen. Markierter Antwortinhalt fehlt in Verlauf, Zustand, Testnachrichten und erfassten Logs |
+| A11 Dauerbetrieb | Für RC1 kombiniert aus Pi-Betrieb, lokal gemessener Startfrist und virtuellem Tag. Die exakte Langzeitquote bei 20 Zielen bleibt ungemessen |
+| A12 Statistik | 80 % aus acht Erfolgen und zwei Fehlern, getrennte Wartungs- und Lückenmarker sowie Aufbewahrungsfristen |
+| A13 Wiederherstellung | Isolierter Restore der Integration, zusätzlicher offener Testvorfall und Browserwarnung bei fehlendem Empfänger |
 
 ## Reproduzieren
 
-Die regulären Tests verwenden `python -m pytest -q`. Für `python -m scripts.core_smoke` ist zusätzlich die lokale Core-Umgebung mit den benötigten Importabhängigkeiten erforderlich. Das Skript arbeitet ohne Zugangsdaten. Es startet keine externen Prüfungen.
+Mit Python 3.14, Chrome und den Paketen in `requirements-dev.txt` im Projektverzeichnis ausführen.
+
+```sh
+python -m pytest -q
+python -m scripts.load_check --rounds 6
+python scripts/sync_version.py --check
+python package.py
+```
+
+Der Lasttest verwendet ausschließlich lokale HTTPS-Antworten, ein temporäres Zertifikat und eine eigene SQLite-Datei. Er gibt den Fortschritt auf stderr und die Messwerte als JSON auf stdout aus. Für `python -m scripts.core_smoke` ist zusätzlich die lokale Core-Umgebung erforderlich. Das Skript prüft einzelne Core-Klassen. Der isolierte Core-Start und die Wiederherstellung wurden separat durchgeführt. Sicherungen, persönliche Konfiguration und Laborprotokolle bleiben außerhalb des Projekts.
 
 ## GitHub Actions
 
-Im [ersten Lauf](https://github.com/ljschmitt/hass-serverpulse/actions/runs/50667316945) bestanden die Offline-Tests und Hassfest. Damals war das Repository privat. Nach der Freigabe zur öffentlichen Nutzung meldete die Marketplace-Prüfung fehlende Lizenz, Themen und Markenbilder. Seit Beta 10 sind Lizenz, Themen und Markenbilder vorhanden. [Beta 11](https://github.com/ljschmitt/hass-serverpulse/actions/runs/53158524722) bestand alle drei Jobs. Die Katalogprüfung ist unabhängig von der Installation über den Repository-Link.
+Im [ersten Lauf](https://github.com/ljschmitt/hass-serverpulse/actions/runs/50667316945) bestanden die Offline-Tests und Hassfest. Damals war das Repository privat. Nach der Freigabe zur öffentlichen Nutzung meldete die Marketplace-Prüfung fehlende Lizenz, Themen und Markenbilder. Seit Beta 10 sind Lizenz, Themen und Markenbilder vorhanden. [Beta 11](https://github.com/ljschmitt/hass-serverpulse/actions/runs/53158524722) und [Beta 12](https://github.com/ljschmitt/hass-serverpulse/actions/runs/53159237741) bestanden alle drei Jobs. Die [Prüfläufe für RC1](https://github.com/ljschmitt/hass-serverpulse/actions?query=branch%3Av1.0.0-rc.1) dokumentieren den Stand des Tags. Die Katalogprüfung ist unabhängig von der Installation über den Repository-Link.

@@ -1,5 +1,5 @@
 DOMAIN = "serverpulse"
 TITLE = "ServerPulse"
 PANEL = "serverpulse"
-VERSION = "0.2.0-beta.12"
+VERSION = "1.0.0-rc.1"
 PROFILE = "serverpulse_profile.json"

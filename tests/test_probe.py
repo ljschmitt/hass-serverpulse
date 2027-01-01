@@ -1,16 +1,14 @@
 import asyncio
 import socket
-import ssl
-from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock
 
 import pytest
-from cryptography import x509
-from cryptography.hazmat.primitives import hashes, serialization
-from cryptography.hazmat.primitives.asymmetric import ec
-from cryptography.x509.oid import NameOID
+from conftest import PHONE, FakeHA
+from test_monitor import NOW, active, pop
 
 from custom_components.serverpulse import probe
+from custom_components.serverpulse.runtime import Runtime
+from scripts.tls_fixture import local_tls
 
 
 @pytest.mark.parametrize(
@@ -60,39 +58,7 @@ async def test_dns(monkeypatch):
     assert "DNS" in (await probe.probe(cfg))["error"]
 
 
-def local_tls(tmp_path):
-    key = ec.generate_private_key(ec.SECP256R1())
-    name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "fixture.example.org")])
-    now = datetime.now(UTC)
-    cert = (
-        x509.CertificateBuilder()
-        .subject_name(name)
-        .issuer_name(name)
-        .public_key(key.public_key())
-        .serial_number(1)
-        .not_valid_before(now - timedelta(hours=1))
-        .not_valid_after(now + timedelta(days=14))
-        .add_extension(
-            x509.SubjectAlternativeName([x509.DNSName("fixture.example.org")]), False
-        )
-        .add_extension(x509.BasicConstraints(ca=True, path_length=None), True)
-        .sign(key, hashes.SHA256())
-    )
-    pem = tmp_path / "lab.pem"
-    pem.write_bytes(
-        cert.public_bytes(serialization.Encoding.PEM)
-        + key.private_bytes(
-            serialization.Encoding.PEM,
-            serialization.PrivateFormat.PKCS8,
-            serialization.NoEncryption(),
-        )
-    )
-    server = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
-    server.load_cert_chain(pem)
-    return server, ssl.create_default_context(cafile=str(pem))
-
-
-async def test_https(tmp_path, monkeypatch):
+async def test_https(tmp_path, monkeypatch, m, caplog):
     server, client = local_tls(tmp_path)
     seen = []
 
@@ -149,3 +115,52 @@ async def test_https(tmp_path, monkeypatch):
         )
         assert "Weiterleitung" in redirect["error"] and "SECRET" not in str(redirect)
         assert len(seen) == 2
+        t = active(m)
+        rt = Runtime(m, FakeHA())
+        rt.ha.receivers = [PHONE]
+        for i, result in enumerate((ok, redirect, redirect, ok)):
+            m.record(t, result, NOW + i * 60)
+            await rt.dispatch()
+        assert any("Störung" in title for _, title, _ in rt.ha.sent)
+        assert "SECRET" not in str(
+            (rt.ha.sent, m.history(t["id"]), rt.state(), caplog.text)
+        )
+
+
+async def test_certificate_rotation(tmp_path, monkeypatch, m):
+    async def serve(reader, writer):
+        await reader.readuntil(b"\r\n\r\n")
+        writer.write(b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nOK")
+        await writer.drain()
+        writer.close()
+
+    def loopback(ip):
+        assert ip == "127.0.0.1"
+
+    monkeypatch.setattr(probe, "public", loopback)
+    t = active(m, 1)
+    for i, days in enumerate((13, 2, 90)):
+        server, client = local_tls(tmp_path, days + 1)
+        monkeypatch.setattr(probe, "tls_context", lambda client=client: client)
+        async with await asyncio.start_server(serve, "127.0.0.1", 0, ssl=server) as srv:
+            port = srv.sockets[0].getsockname()[1]
+            monkeypatch.setattr(
+                asyncio.get_running_loop(),
+                "getaddrinfo",
+                AsyncMock(
+                    return_value=[
+                        (socket.AF_INET, socket.SOCK_STREAM, 6, "", ("127.0.0.1", port))
+                    ]
+                ),
+            )
+            for repeat in range(2):
+                result = await probe.probe(
+                    dict(t, url=f"https://fixture.example.org:{port}/")
+                )
+                assert not result["error"] and result["days"] == days
+                m.record(t, result, NOW + (2 * i + repeat) * 60)
+                messages = pop(m)
+                assert len(messages) == 1 - repeat
+                if not repeat:
+                    assert ("erneuert" in messages[0]["title"]) == (days == 90)
+    assert not t["warning"]

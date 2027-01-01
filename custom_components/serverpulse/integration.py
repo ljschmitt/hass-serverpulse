@@ -122,9 +122,8 @@ class Bridge:
             ):
                 for domain, key in device.identifiers:
                     if domain == DOMAIN and key not in snapshot:
-                        devices.async_update_device(
-                            device.id, remove_config_entry_id=self.entry.entry_id
-                        )
+                        devices.async_remove_device(device.id)
+                        break
                     elif (
                         domain == DOMAIN
                         and key != "site"

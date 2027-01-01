@@ -64,6 +64,9 @@ async def test_activate_and_receive_first_result(m):
         await expect(page.locator("#content")).to_contain_text("Zeitüberschreitung")
         await page.locator("#close").click()
         assert actions.count("toggle") == 2 and actions.count("save") == 1
+        rt.ha.receivers = []
+        await page.clock.fast_forward(16000)
+        await expect(page.locator("#issues")).to_contain_text("Empfänger fehlt")
         assert "test" not in actions and not rt.ha.sent
         await browser.close()
 

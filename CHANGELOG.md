@@ -1,5 +1,10 @@
 # Änderungen
 
+## 1.0.0-rc.1
+
+- Beim Löschen eines Ziels entfernt ServerPulse das zugehörige Gerät über die aktuelle Home-Assistant-Schnittstelle. Bisher konnte nach dem Löschen ein leeres Gerät zurückbleiben.
+- Die Abnahme umfasst jetzt auch die Wiederherstellung in einer isolierten Core-Instanz, einen Neustart mit offenem Vorfall und einen lokalen HTTPS-Lasttest. Das [Testprotokoll](TESTPROTOKOLL.md) ordnet die Ergebnisse den einzelnen Prüffällen zu.
+
 ## 0.2.0-beta.12
 
 - Das Panel und die Dashboard-Karte folgen der Profilsprache in Home Assistant. Die Ansicht ist auf Deutsch und Englisch verfügbar. Statuswerte für Automationen und Push-Texte bleiben unverändert.

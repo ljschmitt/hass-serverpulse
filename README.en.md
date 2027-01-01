@@ -2,7 +2,7 @@
 
 [Deutsch](README.md) · [Report a security issue](SECURITY.md)
 
-ServerPulse 0.2.0-beta.12 monitors public websites, Plesk, Nextcloud and TLS certificates from Home Assistant Core 2026.12.0 or later. It measures service availability from a single location. It does not report operating system uptime. This is a pre-release.
+ServerPulse 1.0.0-rc.1 monitors public websites, Plesk, Nextcloud and TLS certificates from Home Assistant Core 2026.12.0 or later. It measures service availability from a single location. It does not report operating system uptime. This is a pre-release.
 
 ![Simulated shop outage and two reference services](docs/overview-en.png)
 
@@ -11,7 +11,7 @@ ServerPulse 0.2.0-beta.12 monitors public websites, Plesk, Nextcloud and TLS cer
 [![Open ServerPulse in Home Assistant Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=ljschmitt&repository=hass-serverpulse&category=integration)
 
 1. Back up Home Assistant, including the configuration. Use a test instance for your first trial.
-2. Open the link above or go to **Settings → Marketplace → Add from link**. Enter [the repository URL](https://github.com/ljschmitt/hass-serverpulse) and choose **Integration**. A GitHub connection is required to add a custom repository. Choose the desired version and install it. Enable **Include pre-releases** only if you want to receive future beta updates.
+2. Open the link above or go to **Settings → Marketplace → Add from link**. Enter [the repository URL](https://github.com/ljschmitt/hass-serverpulse) and choose **Integration**. A GitHub connection is required to add a custom repository. Choose the desired version and install it. Enable **Include pre-releases** only if you want to receive future pre-release updates.
 3. Restart Home Assistant Core if prompted. Open **Settings → Devices & services → Add integration → ServerPulse**. Choose mobile devices for site alerts and new targets. Leave the selection empty to disable notifications.
 4. Open **ServerPulse** in the sidebar as an administrator. New installations start with paused targets. Confirm the targets and recipient settings before enabling checks. No extra container, broker or access token is required.
 

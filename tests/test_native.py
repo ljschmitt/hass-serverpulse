@@ -113,12 +113,14 @@ def native(monkeypatch):
         BinarySensorEntity=Binary,
         BinarySensorDeviceClass=types.SimpleNamespace(PROBLEM="problem"),
     )
-    registry = MagicMock()
-    registry.async_entries_for_config_entry.return_value = []
+    devices = MagicMock()
+    entities = MagicMock()
+    devices.async_entries_for_config_entry.return_value = []
+    entities.async_entries_for_config_entry.return_value = []
     module(
         "homeassistant.helpers",
-        device_registry=registry,
-        entity_registry=registry,
+        device_registry=devices,
+        entity_registry=entities,
         config_validation=types.SimpleNamespace(multi_select=lambda options: list),
     )
     module(
@@ -223,9 +225,16 @@ async def test_lifecycle_and_entities(native, tmp_path):
             dict(msg, action="save", data=dict(first, id=None, name="Additional")),
         )
         assert len(added) == 56
+        api.dr.async_entries_for_config_entry.return_value = [
+            types.SimpleNamespace(id="old", identifiers={(DOMAIN, first["id"])}),
+            types.SimpleNamespace(id="site", identifiers={(DOMAIN, "site")}),
+            types.SimpleNamespace(id="other", identifiers={("other", first["id"])}),
+        ]
         await api.manage(
             hass, conn, dict(msg, action="delete", data={"id": first["id"]})
         )
+        api.dr.async_get.return_value.async_remove_device.assert_called_once_with("old")
+        api.dr.async_entries_for_config_entry.return_value = []
         assert not entity.available
     finally:
         assert await api.unload(hass, entry)

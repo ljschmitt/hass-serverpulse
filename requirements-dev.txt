@@ -5,5 +5,6 @@ cryptography
 pytest
 pytest-asyncio
 playwright
+psutil
 tzdata
 ruff
