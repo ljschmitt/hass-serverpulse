@@ -6,7 +6,7 @@
 [![Open ServerPulse in Home Assistant Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=ljschmitt&repository=hass-serverpulse&category=integration)
 <!-- ha-marketplace:exclude-end -->
 
-ServerPulse 1.0.0 ist die erste stabile Version für Home Assistant Core ab 2026.12.0. Die Integration überwacht von Home Assistant aus öffentliche HTTP- und HTTPS-Dienste, Plesk, Nextcloud und TLS-Zertifikate. Sie misst die Erreichbarkeit, keine Betriebssystemlaufzeit.
+ServerPulse 1.0.1 unterstützt Home Assistant Core ab 2026.12.0. Die Integration überwacht von Home Assistant aus öffentliche HTTP- und HTTPS-Dienste, Plesk, Nextcloud und TLS-Zertifikate. Sie misst die Erreichbarkeit, keine Betriebssystemlaufzeit.
 
 Panel und Dashboard-Karte folgen der Sprache des Home-Assistant-Profils. Bei deutscher Sprache erscheinen die Oberflächen auf Deutsch, sonst auf Englisch. Statuswerte für Automationen und Push-Nachrichten bleiben deutsch. Nach dem Update bei Bedarf die Ansicht neu laden.
 
@@ -71,6 +71,12 @@ Die neutrale Fassung startet mit zwei pausierten Referenzvorschlägen für Cloud
 - Während eines Core-Neustarts läuft auch die Überwachung nicht. Lücken können zu geschätzten Ausfalldauern führen. Ein zweiter Messort, ICMP, TCP, separate IPv4-/IPv6-Prüfungen, Quittieren und zusätzliche Langsamkeitsalarme sind zurückgestellt.
 
 Ein Wechsel der URL oder des Prüfprofils startet nach Bestätigung eine neue Verfügbarkeitsstatistik. Ältere Messungen bleiben im Verlauf gekennzeichnet. Die Gerätekennung und die Wartungsfenster bleiben erhalten. Nach dem Wartungsende wartet ServerPulse vor der Zustellung ausstehender Meldungen auf das neue Prüfergebnis.
+
+### TLS und Zertifikate
+
+Bei HTTPS prüft ServerPulse den Zertifikatspfad anhand der von Python verwendeten Vertrauensanker, die Gültigkeitsdauer und den Hostnamen aus der URL. Ein abgelaufenes Zertifikat, ein falscher Hostname oder ein unbekannter Aussteller führen zu einem **TLS-Fehler**. ServerPulse bricht den Verbindungsaufbau ab. Es gibt keine Option zum Überspringen der Prüfung und keinen automatischen Wechsel auf HTTP.
+
+Die Restlaufzeit in Tagen steht erst nach einem erfolgreichen TLS-Verbindungsaufbau zur Verfügung. Verwende für Webseiten nach Möglichkeit HTTPS. Nur das Webprofil erlaubt ausdrücklich eingetragene HTTP-Adressen. Dabei sind die Daten unverschlüsselt und es findet keine Zertifikatsprüfung statt.
 
 ## Speicherlimit
 

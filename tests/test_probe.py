@@ -1,5 +1,6 @@
 import asyncio
 import socket
+import ssl
 from unittest.mock import AsyncMock
 
 import pytest
@@ -125,6 +126,51 @@ async def test_https(tmp_path, monkeypatch, m, caplog):
         assert "SECRET" not in str(
             (rt.ha.sent, m.history(t["id"]), rt.state(), caplog.text)
         )
+
+
+async def test_expired_certificate(tmp_path, monkeypatch):
+    server, client = local_tls(tmp_path, days=-1)
+    hostname = "fixture.example.org"
+    accepted = []
+
+    async def serve(reader, writer):
+        accepted.append(True)
+        writer.close()
+
+    def loopback(ip):
+        assert ip == "127.0.0.1"
+
+    async with await asyncio.start_server(serve, "127.0.0.1", 0, ssl=server) as srv:
+        port = srv.sockets[0].getsockname()[1]
+        # The test certificate is trusted and matches the name. Check why TLS fails.
+        with pytest.raises(ssl.SSLCertVerificationError) as exc:
+            await asyncio.open_connection(
+                "127.0.0.1", port, ssl=client, server_hostname=hostname
+            )
+        assert exc.value.verify_code == 10  # X509_V_ERR_CERT_HAS_EXPIRED
+        monkeypatch.setattr(probe, "public", loopback)
+        monkeypatch.setattr(probe, "tls_context", lambda: client)
+        monkeypatch.setattr(
+            asyncio.get_running_loop(),
+            "getaddrinfo",
+            AsyncMock(
+                return_value=[
+                    (socket.AF_INET, socket.SOCK_STREAM, 6, "", ("127.0.0.1", port))
+                ]
+            ),
+        )
+        result = await probe.probe(
+            {
+                "kind": "web",
+                "url": f"https://{hostname}:{port}/",
+                "timeout": 2,
+                "marker": "",
+                "code": 200,
+            }
+        )
+        assert result["error"] == "TLS-Fehler"
+        assert result["code"] is None and result["days"] is None
+        assert not accepted
 
 
 async def test_certificate_rotation(tmp_path, monkeypatch, m):

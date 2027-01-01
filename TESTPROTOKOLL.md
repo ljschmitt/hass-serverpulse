@@ -1,4 +1,10 @@
-# ServerPulse 1.0.0 – Abnahme
+# ServerPulse 1.0.1 – Abnahme
+
+## Wartungsversion 1.0.1
+
+71 Tests unter Python 3.14 mit Chrome bestanden. Der neue TLS-Test verwendet ein abgelaufenes, lokal als vertrauenswürdig hinterlegtes Zertifikat mit passendem Hostnamen. Der direkte Verbindungsversuch bestätigt den Ablauf als Fehlerursache. ServerPulse meldet einen TLS-Fehler, ohne HTTP-Status oder Restlaufzeit auszugeben.
+
+Der Pakettest prüft beide Übersetzungen und den Wegfall von `strings.json`. Eine isolierte Instanz von Home Assistant Core 2026.12.4 lud aus dem entpackten ZIP die deutschen und englischen Texte für die Einrichtung einschließlich Empfängerfeld und Abbruchmeldung. Einrichtung, Berechtigungen, Frontend-Dateien, Anlegen, Umbenennen, Neuladen und Entfernen eines Testziels wurden erfolgreich geprüft.
 
 ## Übergang zur stabilen Version
 
@@ -85,7 +91,7 @@ Beim Speichern in der vorherigen Beta löste die Iteration über die Formularfel
 | A02 Kurzstörung | Erfolg, Timeout und Erfolg ohne Alarm und Entwarnung |
 | A03 Panel | Getrennter Alarm bei erreichbarer Website. Zusätzlicher Test mit mehreren Diensten, stabilen Referenzen und verzögerter Rückkehr nach HTTP 503 |
 | A04 Nextcloud | Gesunder Status, Wartung, Upgrade, fehlende Felder und HTML mit HTTP 200 |
-| A05 TLS | Lokale HTTPS-Verbindungen mit 13, 2 und 90 Tagen Restlaufzeit, einmalige Warnungen, Erneuerung, falscher Hostname und unbekannte CA. DNS-Antworten im Test kontrolliert |
+| A05 TLS | Lokale HTTPS-Verbindungen mit 13, 2 und 90 Tagen Restlaufzeit, einmalige Warnungen, Erneuerung, abgelaufenes Zertifikat, falscher Hostname und unbekannte CA. DNS-Antworten im Test kontrolliert |
 | A06 Standort | Simulierter Ausfall beider Referenzen und mehrerer Dienste, unterbrochener Versand, eine Standortmeldung bei Rückkehr und erneute Bestätigung nur des verbleibenden Fehlers |
 | A07 Wartung | Gruppenwartung, verzögerte Ergebnisse, Fortbestand und Ende einer Störung |
 | A08 Neustart | Core-Prozessneustart mit offenem Vorfall, stabilen Kennungen, Messlücke und einmaliger Entwarnung |

@@ -13,6 +13,11 @@ def test_marketplace_package(tmp_path):
         assert archive.read(f"{component}/LICENSE") == license_text
         manifest = json.loads(archive.read(f"{component}/manifest.json"))
         assert "computers_network.monitoring" in manifest["categories"]
+        assert f"{component}/strings.json" not in archive.namelist()
+        for language, label in (("de", "Push-Empfänger"), ("en", "Push recipients")):
+            path = f"{component}/translations/{language}.json"
+            translation = json.loads(archive.read(path))
+            assert translation["config"]["step"]["user"]["data"]["receiver"] == label
         for prefix in ("", "dark_"):
             for suffix, size in (("", 256), ("@2x", 512)):
                 data = archive.read(f"{component}/brand/{prefix}icon{suffix}.png")

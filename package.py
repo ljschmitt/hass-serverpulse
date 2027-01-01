@@ -29,7 +29,6 @@ FILES = [
     "worker.py",
     "frontend/panel.js",
     "frontend/card.js",
-    "strings.json",
     "translations/de.json",
     "translations/en.json",
     "manifest.json",

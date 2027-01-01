@@ -1,5 +1,11 @@
 # Änderungen
 
+## 1.0.1
+
+- Die Einrichtung lädt ihre Texte aus den deutschen und englischen Übersetzungsdateien. Die doppelte englische Sprachdatei entfällt.
+- Die Anleitungen erläutern die TLS-Prüfung. Ein neuer Regressionstest prüft die Ablehnung eines abgelaufenen Zertifikats bei passendem Hostnamen und vertrauenswürdigem Aussteller.
+- Die Prüfregeln und die gespeicherte Konfiguration bleiben unverändert.
+
 ## 1.0.0
 
 Erste stabile Version für Home Assistant Core ab 2026.12.0.

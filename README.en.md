@@ -2,7 +2,7 @@
 
 [Deutsch](README.md) · [Report a security issue](SECURITY.md)
 
-ServerPulse 1.0.0 monitors public websites, Plesk, Nextcloud and TLS certificates from Home Assistant Core 2026.12.0 or later. It measures service availability from a single location. It does not report operating system uptime.
+ServerPulse 1.0.1 monitors public websites, Plesk, Nextcloud and TLS certificates from Home Assistant Core 2026.12.0 or later. It measures service availability from a single location. It does not report operating system uptime.
 
 ![Simulated shop outage and two reference services](docs/overview-en.png)
 
@@ -25,6 +25,12 @@ The panel and dashboard card follow your Home Assistant profile language. German
 - By default each service is checked every 60 seconds with a ten-second timeout. Two consecutive failures open an incident. The first subsequent success resolves it. Manual checks on active targets do not change statistics or alarm counters.
 - Schedule maintenance for a target or its group. Checks continue without alerts. After maintenance, pending notifications wait for a fresh result. Changing the URL or profile starts a new availability series after confirmation. The history labels earlier samples and retains maintenance windows.
 - Set notification recipients per service or in settings for site alerts and new targets. Bulk replacement also changes paused services and targets with notifications disabled. Removing a recipient cancels their pending attempts. A successful test means Home Assistant accepted the request. Verify receipt on the device.
+
+### TLS and certificates
+
+For HTTPS, ServerPulse checks the certificate chain against Python’s trusted roots, the certificate’s validity period and the hostname in the URL. If the certificate has expired, the hostname does not match or the issuer is untrusted, the connection fails with a TLS error. ServerPulse offers no verification bypass and never falls back to HTTP.
+
+The remaining certificate lifetime in days is available only after a successful TLS handshake. Prefer HTTPS for websites. Only the web profile accepts explicitly configured HTTP URLs. Plain HTTP provides no encryption or certificate verification.
 
 ## Read the panel and build automations
 
