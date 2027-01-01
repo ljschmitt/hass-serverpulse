@@ -1,6 +1,9 @@
 {
   "domain": "serverpulse",
   "name": "ServerPulse",
+  "categories": [
+    "computers_network.monitoring"
+  ],
   "codeowners": [
     "@ljschmitt"
   ],

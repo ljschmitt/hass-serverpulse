@@ -12,6 +12,10 @@ FILES = [
     "__init__.py",
     "backup.py",
     "binary_sensor.py",
+    "brand/icon.png",
+    "brand/icon@2x.png",
+    "brand/dark_icon.png",
+    "brand/dark_icon@2x.png",
     "config_flow.py",
     "const.py",
     "entity.py",
@@ -32,12 +36,12 @@ FILES = [
 ]
 
 
-def bundle():
+def bundle(outdir=ROOT / "build"):
     version = (ROOT / "Version").read_text().strip()
-    outdir = ROOT / "build"
     outdir.mkdir(exist_ok=True)
     name = "ServerPulse-" + version + ".zip"
     files = {(COMP / f).as_posix(): (ROOT / COMP / f).read_bytes() for f in FILES}
+    files[(COMP / "LICENSE").as_posix()] = (ROOT / "LICENSE").read_bytes()
     for path, blob in files.items():
         if path.endswith(".json"):
             json.loads(blob)
@@ -52,6 +56,7 @@ def bundle():
         assert not z.testzip() and set(z.namelist()) == set(files)
         assert all(z.read(path) == blob for path, blob in files.items())
     print(name, len(files))
+    return outdir / name
 
 
 if __name__ == "__main__":

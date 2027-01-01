@@ -83,4 +83,8 @@ python scripts/sync_version.py --check
 python package.py
 ```
 
-Die ZIP-Datei in `build/` enthält ausschließlich die Integration. Persönliche Prüfziele und Empfänger gehören in die lokale Home-Assistant-Konfiguration. Für Fehlerberichte, Screenshots und Tests ausschließlich fiktive Daten verwenden. CI-Prüfungen für Marketplace, Hassfest und lokale Tests liegen unter `.github/workflows/`.
+Die ZIP-Datei in `build/` enthält die Integration einschließlich der Lizenz. Persönliche Prüfziele und Empfänger gehören in die lokale Home-Assistant-Konfiguration. Für Fehlerberichte, Screenshots und Tests ausschließlich fiktive Daten verwenden. CI-Prüfungen für Marketplace, Hassfest und lokale Tests liegen unter `.github/workflows/`.
+
+## Lizenz
+
+ServerPulse steht unter der [MIT-Lizenz](LICENSE).
