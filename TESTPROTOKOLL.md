@@ -1,4 +1,10 @@
-# ServerPulse 1.0.0-rc.1 – Abnahme
+# ServerPulse 1.0.0 – Abnahme
+
+## Übergang zur stabilen Version
+
+RC1 wurde nach einer geprüften Sicherung über den Marketplace installiert. Nach dem Core-Neustart blieben Konfiguration, Gerätezuordnungen, Entitätskennungen und Verlauf erhalten. Für alle aktiven Ziele lagen neue erfolgreiche Messungen vor. Panel, Karte und Symbole stimmten mit den veröffentlichten Dateien überein. Home Assistant meldete keine ServerPulse-Reparaturen oder Fehler im Systemprotokoll.
+
+Im Installationspaket für 1.0.0 ändern sich gegenüber RC1 ausschließlich die Versionsangaben. Die [GitHub Actions für 1.0.0](https://github.com/ljschmitt/hass-serverpulse/actions?query=branch%3Av1.0.0) dokumentieren die erneuten Prüfungen.
 
 ## Ergebnis für RC1
 

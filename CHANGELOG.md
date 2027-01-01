@@ -1,5 +1,13 @@
 # Änderungen
 
+## 1.0.0
+
+Erste stabile Version für Home Assistant Core ab 2026.12.0.
+
+- ServerPulse überwacht öffentliche HTTP- und HTTPS-Dienste, Plesk, Nextcloud und TLS-Zertifikate. Zwei Referenzdienste helfen dabei, Störungen am Messstandort zu erkennen.
+- Panel und Dashboard-Karte unterstützen Deutsch und Englisch. Wartungsfenster, Push-Empfänger und die Aufbewahrung des lokalen Verlaufs lassen sich im Panel einstellen.
+- Gegenüber RC1 bleibt die Funktion unverändert. Bestehende Installationen können nach einer Sicherung direkt aktualisiert werden.
+
 ## 1.0.0-rc.1
 
 - Beim Löschen eines Ziels entfernt ServerPulse das zugehörige Gerät über die aktuelle Home-Assistant-Schnittstelle. Bisher konnte nach dem Löschen ein leeres Gerät zurückbleiben.
