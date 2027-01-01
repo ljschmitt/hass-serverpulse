@@ -1,3 +1,33 @@
+// The dashboard card can be loaded on its own, without the admin panel.
+const englishStates = new Map([
+  ["Verfügbar", "Available"],
+  ["Pausiert", "Paused"],
+  ["Wartung", "Maintenance"],
+  ["Störung", "Down"],
+  ["Unbekannt", "Unknown"],
+  ["Standort unklar", "Site connectivity uncertain"],
+  ["Verdacht", "Suspected failure"],
+  ["Erste Prüfung", "First check"],
+  ["Zeitüberschreitung", "Timeout"],
+  ["DNS-Fehler", "DNS error"],
+  ["TLS-Fehler", "TLS error"],
+  ["Verbindungsfehler", "Connection error"],
+  ["Ziel gesperrt oder ungültige HTTP-Antwort", "Blocked target or invalid HTTP response"],
+  ["Ungültige Nextcloud-Antwort", "Invalid Nextcloud response"],
+  ["Unvollständige Nextcloud-Statusdaten", "Incomplete Nextcloud status"],
+  ["Nextcloud nicht installiert", "Nextcloud is not installed"],
+  ["Nextcloud im Wartungsmodus", "Nextcloud is in maintenance mode"],
+  ["Datenbankupgrade erforderlich", "Database upgrade required"],
+  ["Textmerkmal fehlt", "Required text not found"],
+  ["Weiterleitung gesperrt – endgültige URL angeben", "Redirect blocked – enter the final URL"],
+  ["unknown", "Unknown"],
+  ["unavailable", "Unavailable"],
+]);
+function displayEnglish(text) {
+  return englishStates.get(text) ??
+    text?.replace(/^Unerwarteter HTTP-Status /, "Unexpected HTTP status ");
+}
+
 /** Read only, automatically follows stable target identifiers. */
 class ServerPulseCard extends HTMLElement {
   constructor() {
@@ -21,6 +51,8 @@ class ServerPulseCard extends HTMLElement {
   }
   render() {
     if (!this._hass || !this.config) return;
+    const language = this._hass.locale?.language || this._hass.language || "de";
+    const english = !language.toLowerCase().startsWith("de");
     const rows = Object.values(this._hass.states).filter(
       (s) =>
         s.entity_id.startsWith("sensor.") &&
@@ -37,7 +69,7 @@ class ServerPulseCard extends HTMLElement {
         Number(!!urgent(b)) - Number(!!urgent(a)) ||
         a.attributes.target_name.localeCompare(b.attributes.target_name),
     );
-    const signature = JSON.stringify(
+    const signature = language + JSON.stringify(
       rows.map((s) => [s.entity_id, s.state, s.attributes]),
     );
     if (signature === this.previous) return;
@@ -58,29 +90,29 @@ class ServerPulseCard extends HTMLElement {
       ? rows.filter((s) => s.state === "Verfügbar").length +
         " / " +
         rows.length +
-        " verfügbar"
-      : "Keine Ziele";
+        (english ? " available" : " verfügbar")
+      : english ? "No targets" : "Keine Ziele";
     for (const s of rows) {
       const a = s.attributes;
       const button = document.createElement("button");
       button.innerHTML = "<span><strong></strong><small></small></span><b></b>";
       button.querySelector("strong").textContent = a.target_name;
       const date = a.last_check
-        ? new Date(a.last_check * 1000).toLocaleString("de-DE", {
+        ? new Date(a.last_check * 1000).toLocaleString(english ? "en-US" : "de-DE", {
             timeZone: this._hass.config.time_zone,
             dateStyle: "short",
             timeStyle: "short",
           })
-        : "Noch keine Prüfung";
+        : english ? "No checks yet" : "Noch keine Prüfung";
       button.querySelector("small").textContent = [
-        a.reason,
+        english ? displayEnglish(a.reason) : a.reason,
         a.response_ms != null ? a.response_ms + " ms" : "",
         date,
       ]
         .filter(Boolean)
         .join(" · ");
       const badge = button.querySelector("b");
-      badge.textContent =
+      badge.textContent = english ? displayEnglish(s.state) :
         { unavailable: "Nicht verfügbar", unknown: "Unbekannt" }[s.state] ||
         s.state;
       badge.className = urgent(s) ? "bad" : s.state === "Verfügbar" ? "ok" : "";
@@ -102,7 +134,9 @@ if (!customElements.get("serverpulse-card")) {
   window.customCards.push({
     type: "serverpulse-card",
     name: "ServerPulse",
-    description: "Dienste, Störungen und Antwortzeiten",
+    description: navigator.language.startsWith("de")
+      ? "Dienste, Störungen und Antwortzeiten"
+      : "Services, incidents and response times",
     preview: true,
   });
 }

@@ -1,10 +1,14 @@
-# Lokale Entwicklungsprüfung 0.2.0-beta.11
+# Lokale Entwicklungsprüfung 0.2.0-beta.12
 
 Für die Entwicklungstests wurden weder echte Push-Nachrichten versendet noch überwachte Domains abgefragt. Die Ergebnisse sind Entwicklungsnachweise. Die Abnahme aller Muss-Anforderungen steht aus.
 
+## Beta 12
+
+67 Tests unter Python 3.14 mit Chrome bestanden. Ruff, JavaScript-Syntax, Versionsabgleich und ZIP-Prüfung waren erfolgreich. Die Sprachtests wechseln im selben Browser zwischen Deutsch und Englisch. Sie prüfen Filter, Detailansicht, Fehlertexte, Einstellungen bei 360 Pixel Breite, das Speichern eines frei gewählten deutschen Namens und die separat geladene Dashboard-Karte. Die Beispielbilder in `docs/` stammen aus dem Browser mit fiktiven Daten. Der Test erzeugt seine eigenen Dateien in `build/`.
+
 ## Beta 11
 
-66 Tests unter Python 3.14 mit Chrome bestanden. Die Tests in `tests/test_maintenance.py` prüfen Adress- und Profilwechsel, getrennte Messreihen nach erneutem Öffnen der Datenbank, Wartungsende mit verzögertem Prüfergebnis sowie erfolgreichen und weiterhin gestörten Dienst. Der Verlauf zeigt die älteste Messung und eine Schätzung für das Speicherlimit.
+66 Tests unter Python 3.14 mit Chrome bestanden. Die Tests in `tests/test_maintenance.py` prüfen Adress- und Profilwechsel, getrennte Messreihen nach erneutem Öffnen der Datenbank, Wartungsende mit verzögertem Prüfergebnis sowie erfolgreichen und weiterhin gestörten Dienst. Die Einstellungsansicht zeigt die älteste Messung und eine Schätzung für das Speicherlimit.
 
 ## Marketplace und Paket
 
@@ -66,4 +70,4 @@ Die regulären Tests verwenden `python -m pytest -q`. Für `python -m scripts.co
 
 ## GitHub Actions
 
-Im [ersten Lauf](https://github.com/ljschmitt/hass-serverpulse/actions/runs/50667316945) bestanden die Offline-Tests und Hassfest. Damals war das Repository privat. Nach der Freigabe zur öffentlichen Nutzung meldete die Marketplace-Prüfung fehlende Lizenz, Themen und Markenbilder. Die Katalogprüfung ist unabhängig von der Installation über den Repository-Link.
+Im [ersten Lauf](https://github.com/ljschmitt/hass-serverpulse/actions/runs/50667316945) bestanden die Offline-Tests und Hassfest. Damals war das Repository privat. Nach der Freigabe zur öffentlichen Nutzung meldete die Marketplace-Prüfung fehlende Lizenz, Themen und Markenbilder. Seit Beta 10 sind Lizenz, Themen und Markenbilder vorhanden. [Beta 11](https://github.com/ljschmitt/hass-serverpulse/actions/runs/53158524722) bestand alle drei Jobs. Die Katalogprüfung ist unabhängig von der Installation über den Repository-Link.

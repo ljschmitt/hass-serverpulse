@@ -38,4 +38,11 @@ async def test_card():
         await page.get_by_role("button").first.click()
         assert await page.evaluate("window.opened") == "sensor.test_Plesk"
         await page.screenshot(path="build/card.png")
+        await page.evaluate("""() => {
+          const card = document.querySelector("serverpulse-card");
+          card.hass = {...card._hass, locale: {language: "en"}};
+        }""")
+        assert "2 / 3 available" in await page.locator("header").inner_text()
+        assert "Timeout" in await page.get_by_role("button").first.inner_text()
+        assert "Down" in await page.locator("b").first.inner_text()
         await browser.close()

@@ -1,6 +1,16 @@
 # ServerPulse
 
-Beta 0.2.0-beta.11 für Home Assistant Core ab 2026.12.0. Die Integration überwacht von Home Assistant aus öffentliche HTTP- und HTTPS-Dienste, Plesk, Nextcloud und TLS-Zertifikate. Sie misst die Erreichbarkeit, keine Betriebssystemlaufzeit. Die Installation erfolgt über das benutzerdefinierte Repository. Die Beta ist noch nicht für den allgemeinen Dauerbetrieb abgenommen.
+[English documentation](README.en.md) · [Sicherheitsproblem melden](SECURITY.md)
+
+<!-- ha-marketplace:exclude-start -->
+[![Open ServerPulse in Home Assistant Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=ljschmitt&repository=hass-serverpulse&category=integration)
+<!-- ha-marketplace:exclude-end -->
+
+Beta 0.2.0-beta.12 für Home Assistant Core ab 2026.12.0. Die Integration überwacht von Home Assistant aus öffentliche HTTP- und HTTPS-Dienste, Plesk, Nextcloud und TLS-Zertifikate. Sie misst die Erreichbarkeit, keine Betriebssystemlaufzeit. Die Installation erfolgt über das benutzerdefinierte Repository. Die Beta ist noch nicht für den allgemeinen Dauerbetrieb abgenommen.
+
+Panel und Dashboard-Karte folgen der Sprache des Home-Assistant-Profils. Bei deutscher Sprache erscheinen die Oberflächen auf Deutsch, sonst auf Englisch. Statuswerte für Automationen und Push-Nachrichten bleiben deutsch. Nach dem Update bei Bedarf die Ansicht neu laden.
+
+![Beispiel mit einem simulierten Ausfall und zwei Referenzdiensten](docs/overview-de.png)
 
 Die vier Kacheln über der Diensteliste sind Filter. Wähle **Verfügbar**, **Offene Vorfälle** oder **Pausiert**. Mit **Dienste** oder einem zweiten Klick auf die aktive Kachel siehst du wieder alle Dienste der gewählten Gruppe. Ein Vorfall am Messstandort zählt gruppenübergreifend und bleibt wie alle Warnungen sichtbar. Die Auswahl ändert nur die Ansicht und bleibt bei automatischen Aktualisierungen erhalten.
 
@@ -12,11 +22,16 @@ Nach dem Aktivieren zeigt das Panel **Erste Prüfung**. Es fragt den Stand der e
 
 Die Repository-Wurzel enthält `hacs.json`, `Version` und genau eine Integration unter `custom_components/serverpulse`. Das Panel und die Dashboard-Karte sind enthalten. Ein eigener Container, ein Broker oder ein Zugriffstoken sind nicht erforderlich.
 
+<!-- ha-marketplace:exclude-start -->
 1. Ein Backup der Home-Assistant-Konfiguration erstellen. Für die Beta empfiehlt sich eine Testinstanz.
-2. Unter **Einstellungen → Marketplace → Über Link hinzufügen** das [ServerPulse-Repository](https://github.com/ljschmitt/hass-serverpulse) als `https://github.com/ljschmitt/hass-serverpulse` eintragen. Falls gefragt, den Typ **Integration** wählen. Anschließend ServerPulse öffnen, die gewünschte Beta in der Versionsauswahl auswählen und installieren. Die Option für [Vorabversionen](https://contributors.home-assistant.io/marketplace/guides/releases/) ist nur erforderlich, wenn der Marketplace künftige Betas als Updates anbieten soll.
-3. Nur bei entsprechender Meldung Core neu starten. Unter **Einstellungen → Geräte & Dienste → Integration hinzufügen** nach **ServerPulse** suchen. Die Mobilgeräte für Standortmeldungen und neue Ziele auswählen. Ohne Auswahl bleibt Push aus. Der erste Start erzeugt ausschließlich pausierte Ziele.
-4. Über **ServerPulse** in der Seitenleiste die Ziele kontrollieren. Die Verwaltung setzt ein aktives Administratorkonto voraus. Das Panel verwendet die authentifizierte Home-Assistant-WebSocket-Verbindung. Für die spätere Verwaltung ist keine Änderung an YAML erforderlich.
-5. Die optionale Dashboard-Karte wird wie bei der Anycubic-Integration mitgeliefert. Unter **Einstellungen → Dashboards → Ressourcen** die URL `/serverpulse-card.js` als **JavaScript-Modul** eintragen. Im Dashboard eine manuelle Karte hinzufügen.
+2. Unter **Einstellungen → Marketplace → Über Link hinzufügen** das [ServerPulse-Repository](https://github.com/ljschmitt/hass-serverpulse) als `https://github.com/ljschmitt/hass-serverpulse` eintragen. Falls gefragt, den Typ **Integration** wählen. Anschließend ServerPulse öffnen, die gewünschte Beta wählen und installieren. Die Option für [Vorabversionen](https://contributors.home-assistant.io/marketplace/guides/releases/) ist nur erforderlich, wenn der Marketplace künftige Betas als Updates anbieten soll.
+<!-- ha-marketplace:exclude-end -->
+
+Nur bei entsprechender Meldung Core neu starten. Unter **Einstellungen → Geräte & Dienste → Integration hinzufügen** nach **ServerPulse** suchen. Die Mobilgeräte für Standortmeldungen und neue Ziele auswählen. Ohne Auswahl bleibt Push aus. Der erste Start erzeugt ausschließlich pausierte Ziele.
+
+Über **ServerPulse** in der Seitenleiste die Ziele kontrollieren. Die Verwaltung setzt ein aktives Administratorkonto voraus. Das Panel verwendet die authentifizierte Home-Assistant-WebSocket-Verbindung. Für die spätere Verwaltung ist keine Änderung an YAML erforderlich.
+
+Die optionale Dashboard-Karte wird wie bei der Anycubic-Integration mitgeliefert. Unter **Einstellungen → Dashboards → Ressourcen** die URL `/serverpulse-card.js` als **JavaScript-Modul** eintragen. Im Dashboard eine manuelle Karte hinzufügen.
 
 ```yaml
 type: custom:serverpulse-card

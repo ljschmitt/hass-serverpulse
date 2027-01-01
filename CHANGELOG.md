@@ -1,5 +1,10 @@
 # Änderungen
 
+## 0.2.0-beta.12
+
+- Das Panel und die Dashboard-Karte folgen der Profilsprache in Home Assistant. Die Ansicht ist auf Deutsch und Englisch verfügbar. Statuswerte für Automationen und Push-Texte bleiben unverändert.
+- Die Dokumentation enthält einen Marketplace-Link und Beispielbilder mit fiktiven Daten. Vorlagen für Fehler und Wünsche sowie ein vertraulicher Meldeweg für Sicherheitsprobleme ergänzen das Repository.
+
 ## 0.2.0-beta.11
 
 - Beim Wechsel der URL oder des Prüfprofils bleiben Wartungen erhalten. Eine neue Messreihe trennt die Verfügbarkeit von den früheren Messungen.
