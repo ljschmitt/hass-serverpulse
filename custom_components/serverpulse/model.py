@@ -125,6 +125,9 @@ class Monitor:
     def __init__(self, path, seeds=(), receiver=""):
         self.db = sqlite3.connect(path)
         self.db.row_factory = sqlite3.Row
+        # Keep rollback protection, but never unlink the journal at commit
+        # while a backup tool may be enumerating the configuration directory.
+        self.db.execute("PRAGMA journal_mode=TRUNCATE").fetchone()
         self.db.executescript("""
         CREATE TABLE IF NOT EXISTS state(data TEXT);
         CREATE TABLE IF NOT EXISTS samples(id TEXT, ts INTEGER, category TEXT, ms INTEGER, code INTEGER,

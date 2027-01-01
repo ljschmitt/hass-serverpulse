@@ -10,6 +10,7 @@ ROOT = Path(__file__).resolve().parent
 COMP = Path("custom_components/serverpulse")
 FILES = [
     "__init__.py",
+    "backup.py",
     "binary_sensor.py",
     "config_flow.py",
     "const.py",

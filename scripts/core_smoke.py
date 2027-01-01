@@ -25,6 +25,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import Unauthorized
 
 from custom_components.serverpulse import (
+    backup,
     binary_sensor,
     config_flow,
     integration,
@@ -78,6 +79,11 @@ async def run():
         integration.dr.async_get = MagicMock()
         await bridge.worker.start()
         try:
+            hass.data[DOMAIN] = {"bridge": bridge}
+            await backup.async_pre_backup(hass)
+            assert (await bridge.worker.request("state", {}, [], "UTC"))["backup_active"]
+            await backup.async_post_backup(hass)
+            assert not (await bridge.worker.request("state", {}, [], "UTC"))["backup_active"]
             added = []
             await sensor.async_setup_entry(hass, entry, added.extend)
             await binary_sensor.async_setup_entry(hass, entry, added.extend)
@@ -133,7 +139,7 @@ async def run():
             assert hass.states.get("binary_sensor.lab_problem").state == "off"
             assert hass.states.get("sensor.lab_status").state == "Verfügbar"
             print(
-                "PASS Core flow, WS admin guard, 50 HA states, response time, TLS and problem off/on/off"
+                "PASS Core backup hooks, flow, WS admin guard, 50 HA states, response time, TLS and problem off/on/off"
             )
         finally:
             await bridge.stop()

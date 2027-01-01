@@ -1,5 +1,10 @@
 # Änderungen
 
+## 0.2.0-beta.9
+
+- ServerPulse hält SQLite-Schreibvorgänge während der HA-Sicherung an. Das Rollback-Journal wird beim Commit geleert und bleibt für die Sicherung erreichbar.
+- Das Panel zeigt die Sicherungspause an. Bei ausbleibender Abschlussmeldung setzt die Überwachung nach 15 Minuten automatisch wieder ein.
+
 ## 0.2.0-beta.8
 
 - Nach dem Aktivieren zeigt das Panel „Erste Prüfung“ und übernimmt das Ergebnis automatisch in Liste und geöffnete Details. Die Überwachung führt dafür keine zusätzliche Testanfrage aus.

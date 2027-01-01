@@ -19,12 +19,16 @@ class Runtime:
         self.ha = ha
         self.running = {}
         self.health = {}
+        self.writable = asyncio.Event()
+        self.writable.set()
 
     async def measure(self, t, refs):
         r = await probe(t)
         now = int(time.time())
         if refs:
             await asyncio.gather(*refs, return_exceptions=True)
+        # A backup can start while a probe is awaiting a network response.
+        await self.writable.wait()
         if self.m.targets.get(t["id"]) is t:
             self.m.record(t, r, now)
             self.m.commit()
@@ -55,6 +59,7 @@ class Runtime:
         m = self.m
         now = int(time.time())
         for row in m.rows("SELECT * FROM queue WHERE due<=? ORDER BY seq", now):
+            await self.writable.wait()
             t = m.targets.get(row["id"])
             if t and (not t["enabled"] or m.maintenance(t, now) or m.data["site"]):
                 continue
@@ -63,12 +68,14 @@ class Runtime:
             try:
                 await self.ha.push(row["receiver"], row["title"], row["message"])
             except (aiohttp.ClientError, TimeoutError, RuntimeError, ValueError):
+                await self.writable.wait()
                 delay = min(3600, 15 * 2 ** min(8, row["tries"]))
                 m.db.execute(
                     "UPDATE queue SET tries=tries+1,due=? WHERE seq=?",
                     (now + delay, row["seq"]),
                 )
             else:
+                await self.writable.wait()
                 m.db.execute("DELETE FROM queue WHERE seq=?", (row["seq"],))
             m.commit()
 
@@ -79,6 +86,7 @@ class Runtime:
     async def loop(self, name, func, delay):
         while True:
             try:
+                await self.writable.wait()
                 if inspect.iscoroutinefunction(func):
                     await func()
                 else:
@@ -115,10 +123,17 @@ class Runtime:
 
     async def action(self, action, d):
         check(isinstance(d, dict), "Eingabedaten fehlen.")
+        if not self.writable.is_set() and action not in ("state", "history"):
+            raise ValueError("HA-Sicherung läuft. Bitte nach der Sicherung erneut versuchen.")
         m = self.m
         key = d.get("id")
         if action == "state":
             state = self.state()
+            state["backup_active"] = not self.writable.is_set()
+            if state["backup_active"]:
+                state["health"].append(
+                    "HA-Sicherung läuft. Prüfungen, Meldungen und Änderungen pausieren vorübergehend."
+                )
             state["storage"] = m.storage.info()
             if state["storage"]["used_bytes"] >= state["storage"]["limit_bytes"] * 0.95:
                 state["health"].append(

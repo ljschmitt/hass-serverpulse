@@ -1,6 +1,10 @@
-# Lokale Entwicklungsprüfung 0.2.0-beta.8
+# Lokale Entwicklungsprüfung 0.2.0-beta.9
 
-Stand 20.12.2026. Für die Entwicklungstests wurden weder echte Push-Nachrichten versendet noch überwachte Domains abgefragt. Die Ergebnisse sind Entwicklungsnachweise. Die Abnahme aller Muss-Anforderungen steht aus.
+Für die Entwicklungstests wurden weder echte Push-Nachrichten versendet noch überwachte Domains abgefragt. Die Ergebnisse sind Entwicklungsnachweise. Die Abnahme aller Muss-Anforderungen steht aus.
+
+## HA-Sicherung
+
+`tests/test_backup.py` erfasst die SQLite-Dateien während einer Transaktion und öffnet sie nach dem Commit als TAR-Quellen. Der Test prüft Rollback, Lesbarkeit während der Sicherung, Integrität der Datenbankkopie und Wiederaufnahme der Messungen. Weitere Fälle decken laufende Abfragen, erfolgreiche und fehlgeschlagene Zustellungen, doppelte Aufrufe, Beenden während der Sicherung und ein fehlendes Sicherungsende ab. Die Prüfung mit Core-Klassen ruft die beiden Sicherungsfunktionen am aktiven Worker auf. Die isolierte Wiederherstellung eines vollständigen HA-Systems bleibt ein eigener Test.
 
 ## Aktivierung und erste Messung
 

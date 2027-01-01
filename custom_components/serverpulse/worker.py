@@ -13,6 +13,7 @@ from .profile import load_profile
 from .runtime import Runtime
 
 _LOGGER = logging.getLogger(__name__)
+BACKUP_TIMEOUT = 15 * 60
 
 
 class Worker:
@@ -26,6 +27,7 @@ class Worker:
         self.send = push
         self.publish = publish
         self.started = Future()
+        self._backup_timer = None
         self.owner = asyncio.get_running_loop()
         self.thread = threading.Thread(
             target=self._run, name="serverpulse", daemon=True
@@ -74,8 +76,38 @@ class Worker:
             for job in jobs:
                 job.cancel()
             await asyncio.gather(*jobs, return_exceptions=True)
-            m.commit()
+            if self._backup_timer is not None:
+                self._backup_timer.cancel()
+            else:
+                m.commit()
             m.db.close()
+
+    def _resume(self):
+        if self._backup_timer is not None:
+            self._backup_timer.cancel()
+            self._backup_timer = None
+            self.runtime.writable.set()
+
+    def _backup_timeout(self):
+        _LOGGER.warning("Kein Sicherungsende empfangen. ServerPulse setzt die Überwachung fort.")
+        self._resume()
+
+    async def _set_backup(self, active):
+        # Run on the SQLite owner's loop, between synchronous write sections.
+        if not active:
+            self._resume()
+        elif self._backup_timer is None:
+            self.runtime.m.commit()
+            self.runtime.writable.clear()
+            self._backup_timer = self.loop.call_later(BACKUP_TIMEOUT, self._backup_timeout)
+
+    async def set_backup(self, active):
+        if not self.thread.is_alive():
+            return
+        await asyncio.shield(asyncio.wrap_future(self.started))
+        await asyncio.wrap_future(
+            asyncio.run_coroutine_threadsafe(self._set_backup(active), self.loop)
+        )
 
     def tick(self):
         self.runtime.schedule(int(time.time()))

@@ -1,6 +1,6 @@
 # ServerPulse
 
-Beta 0.2.0-beta.8 für Home Assistant Core ab 2026.12.0. Die Integration überwacht von Home Assistant aus öffentliche HTTP- und HTTPS-Dienste, Plesk, Nextcloud und TLS-Zertifikate. Sie misst die Erreichbarkeit, keine Betriebssystemlaufzeit. Der Code ist für den Marketplace vorbereitet. Die Installation erfolgt über das benutzerdefinierte Repository. Die Beta ist noch nicht für den allgemeinen Dauerbetrieb abgenommen.
+Beta 0.2.0-beta.9 für Home Assistant Core ab 2026.12.0. Die Integration überwacht von Home Assistant aus öffentliche HTTP- und HTTPS-Dienste, Plesk, Nextcloud und TLS-Zertifikate. Sie misst die Erreichbarkeit, keine Betriebssystemlaufzeit. Der Code ist für den Marketplace vorbereitet. Die Installation erfolgt über das benutzerdefinierte Repository. Die Beta ist noch nicht für den allgemeinen Dauerbetrieb abgenommen.
 
 Die vier Kacheln über der Diensteliste sind Filter. Wähle **Verfügbar**, **Offene Vorfälle** oder **Pausiert**. Mit **Dienste** oder einem zweiten Klick auf die aktive Kachel siehst du wieder alle Dienste der gewählten Gruppe. Ein Vorfall am Messstandort zählt gruppenübergreifend und bleibt wie alle Warnungen sichtbar. Die Auswahl ändert nur die Ansicht und bleibt bei automatischen Aktualisierungen erhalten.
 
@@ -64,6 +64,8 @@ Ab 95 % belegtem Platz entfernt ServerPulse beim Schreiben die ältesten Messung
 ## Sicherung, Update und Entfernung
 
 Vollständiges HA-Backup einschließlich Konfiguration, Integrationsdateien und der SQLite-Datenbank unter `.storage/serverpulse.<Eintrag>.sqlite` erstellen. Für eine manuelle Kopie die Integration vorher deaktivieren.
+
+Während Home Assistant die Konfiguration sichert, pausiert ServerPulse neue Prüfungen, die Zustellung von Meldungen und Änderungen. Das Panel bleibt lesbar und zeigt die Pause an. Nach dem Kopieren läuft die Überwachung automatisch weiter. Dabei können Messlücken entstehen. Meldet HA das Ende der Sicherung nicht, hebt ServerPulse die Pause nach 15 Minuten auf und protokolliert eine Warnung. Bei so langen Sicherungen die Datenbankkopie gesondert prüfen. Eine leere SQLite-Journaldatei neben der Datenbank ist normal.
 
 ServerPulse bereinigt die Daten beim Start und danach stündlich. Standardmäßig bleiben Messwerte bis zu 30 Tage und Vorfälle 90 Tage ab ihrem Ende gespeichert. Offene Vorfälle bleiben erhalten. Die Fristen lassen sich unter **Einstellungen** ändern. Pro aktivem Ziel einschließlich Referenzen fallen bei einem Minutenintervall etwa 1.440 Messungen pro Tag an. SQLite nutzt freigegebene Seiten erneut. Die Dateigröße kann daher nach der Bereinigung gleich bleiben.
 
