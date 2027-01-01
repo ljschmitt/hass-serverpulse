@@ -1,5 +1,10 @@
 # Änderungen
 
+## 1.0.2
+
+- Die englische und deutsche Installationsanleitung beginnen mit der Suche nach ServerPulse im Marketplace. Der Repository-Link hilft weiter, wenn die Suche noch keinen Treffer liefert.
+- Die Überwachung und die gespeicherte Konfiguration bleiben unverändert.
+
 ## 1.0.1
 
 - Die Einrichtung lädt ihre Texte aus den deutschen und englischen Übersetzungsdateien. Die doppelte englische Sprachdatei entfällt.

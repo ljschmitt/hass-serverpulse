@@ -2,11 +2,7 @@
 
 [English documentation](README.en.md) · [Sicherheitsproblem melden](SECURITY.md)
 
-<!-- ha-marketplace:exclude-start -->
-[![Open ServerPulse in Home Assistant Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=ljschmitt&repository=hass-serverpulse&category=integration)
-<!-- ha-marketplace:exclude-end -->
-
-ServerPulse 1.0.1 unterstützt Home Assistant Core ab 2026.12.0. Die Integration überwacht von Home Assistant aus öffentliche HTTP- und HTTPS-Dienste, Plesk, Nextcloud und TLS-Zertifikate. Sie misst die Erreichbarkeit, keine Betriebssystemlaufzeit.
+ServerPulse 1.0.2 unterstützt Home Assistant Core ab 2026.12.0. Die Integration überwacht von Home Assistant aus öffentliche HTTP- und HTTPS-Dienste, Plesk, Nextcloud und TLS-Zertifikate. Sie misst die Erreichbarkeit, keine Betriebssystemlaufzeit.
 
 Panel und Dashboard-Karte folgen der Sprache des Home-Assistant-Profils. Bei deutscher Sprache erscheinen die Oberflächen auf Deutsch, sonst auf Englisch. Statuswerte für Automationen und Push-Nachrichten bleiben deutsch. Nach dem Update bei Bedarf die Ansicht neu laden.
 
@@ -23,8 +19,12 @@ Nach dem Aktivieren zeigt das Panel **Erste Prüfung**. Es fragt den Stand der e
 Die Repository-Wurzel enthält `hacs.json`, `Version` und genau eine Integration unter `custom_components/serverpulse`. Das Panel und die Dashboard-Karte sind enthalten. Ein eigener Container, ein Broker oder ein Zugriffstoken sind nicht erforderlich.
 
 <!-- ha-marketplace:exclude-start -->
-1. Ein Backup der Home-Assistant-Konfiguration erstellen.
-2. Falls ServerPulse im Marketplace noch nicht gelistet ist, unter **Einstellungen → Marketplace → Über Link hinzufügen** das [ServerPulse-Repository](https://github.com/ljschmitt/hass-serverpulse) als `https://github.com/ljschmitt/hass-serverpulse` eintragen. Falls gefragt, den Typ **Integration** wählen. Anschließend ServerPulse öffnen, die stabile Version wählen und installieren. Die Option für [Vorabversionen](https://contributors.home-assistant.io/marketplace/guides/releases/) ist nur erforderlich, wenn der Marketplace künftige Vorabversionen als Updates anbieten soll.
+1. Ein Backup von Home Assistant erstellen. Mit einem Administratorkonto **Einstellungen → Marketplace** öffnen und nach **ServerPulse** suchen.
+2. **ServerPulse** auswählen und die stabile Version installieren. Für ausschließlich stabile Updates die Option für [Vorabversionen](https://contributors.home-assistant.io/marketplace/guides/releases/) deaktiviert lassen.
+
+**Falls ServerPulse in der Suche fehlt**, die Schaltfläche unten oder im Marketplace **Über Link hinzufügen** verwenden. Als Adresse `https://github.com/ljschmitt/hass-serverpulse` eintragen und bei Nachfrage **Integration** wählen. Das Hinzufügen eines benutzerdefinierten Repositorys erfordert eine GitHub-Verbindung. Anschließend die stabile Version installieren.
+
+[![ServerPulse im Home Assistant Marketplace öffnen](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=ljschmitt&repository=hass-serverpulse&category=integration)
 <!-- ha-marketplace:exclude-end -->
 
 Nur bei entsprechender Meldung Core neu starten. Nur bei der ersten Einrichtung unter **Einstellungen → Geräte & Dienste → Integration hinzufügen** nach **ServerPulse** suchen. Die Mobilgeräte für Standortmeldungen und neue Ziele auswählen. Ohne Auswahl bleibt Push aus. Der erste Start erzeugt ausschließlich pausierte Ziele.

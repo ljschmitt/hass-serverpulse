@@ -1,4 +1,8 @@
-# ServerPulse 1.0.1 – Abnahme
+# ServerPulse 1.0.2 – Abnahme
+
+## Wartungsversion 1.0.2
+
+71 Tests unter Python 3.14 mit Chrome bestanden. Beide Anleitungen wurden als Markdown gerendert. Die Suche im Marketplace steht jeweils vor dem Hinweis zum Hinzufügen per Link. Die Schaltflächen verweisen auf das ServerPulse-Repository mit dem Typ `integration`. Beim simulierten Ausblenden der Installationsschritte bleiben die Hinweise zur Ersteinrichtung sichtbar.
 
 ## Wartungsversion 1.0.1
 
