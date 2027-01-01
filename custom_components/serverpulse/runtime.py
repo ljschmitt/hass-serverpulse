@@ -61,7 +61,12 @@ class Runtime:
         for row in m.rows("SELECT * FROM queue WHERE due<=? ORDER BY seq", now):
             await self.writable.wait()
             t = m.targets.get(row["id"])
-            if t and (not t["enabled"] or m.maintenance(t, now) or m.data["site"]):
+            # A window may have ended just before the scheduler's next tick.
+            if t and (
+                not t["enabled"] or t.get("check_after")
+                or any(start <= time.time() for start, _ in t["maintenance"])
+                or m.data["site"]
+            ):
                 continue
             if not m.rows("SELECT 1 FROM queue WHERE seq=?", row["seq"]):
                 continue
@@ -134,7 +139,7 @@ class Runtime:
                 state["health"].append(
                     "HA-Sicherung läuft. Prüfungen, Meldungen und Änderungen pausieren vorübergehend."
                 )
-            state["storage"] = m.storage.info()
+            state["storage"] = m.storage.info() | m.storage.forecast(m.targets.values())
             if state["storage"]["used_bytes"] >= state["storage"]["limit_bytes"] * 0.95:
                 state["health"].append(
                     "Speicherreserve erreicht. Älteste Messwerte entfallen. Bei Platzmangel wird der Verlauf ausgesetzt."

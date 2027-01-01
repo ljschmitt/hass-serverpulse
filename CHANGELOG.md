@@ -1,5 +1,11 @@
 # Änderungen
 
+## 0.2.0-beta.11
+
+- Beim Wechsel der URL oder des Prüfprofils bleiben Wartungen erhalten. Eine neue Messreihe trennt die Verfügbarkeit von den früheren Messungen.
+- Nach Wartungsende wartet der Versand ausstehender Meldungen auf das aktuelle Prüfergebnis.
+- Die Einstellungen zeigen die älteste Messung und die geschätzte Reichweite des Speicherlimits. Neue Installationen starten mit 160 MB. Bestehende Limits bleiben erhalten.
+
 ## 0.2.0-beta.10
 
 - ServerPulse erhält ein grünes Schild mit Pulslinie und den Initialen SP für helle und dunkle Oberflächen.

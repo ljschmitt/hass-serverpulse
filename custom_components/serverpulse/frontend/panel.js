@@ -834,7 +834,7 @@ dialog h3 {
       if (missing.length)
         issues.push("Empfänger fehlt · " + missing.map(phone).join(", "));
       $("stamp").textContent =
-        "Stand " + when(data.now) + " · " + data.zone + " · v0.2.0-beta.10";
+        "Stand " + when(data.now) + " · " + data.zone + " · v0.2.0-beta.11";
       $("issues").innerHTML = issues.map((x) => notice(x)).join("");
       const alarms = services.filter((t) => t.alarm);
       $("incidents").innerHTML =
@@ -1072,6 +1072,11 @@ dialog h3 {
             )
           )
             return;
+          const previous = id && data.targets.find((t) => t.id === id);
+          if (action === "save" && previous &&
+              (previous.url !== d.url || previous.kind !== d.kind) &&
+              !confirm("Neue Messreihe beginnen? Die Verfügbarkeit wird neu berechnet. Frühere Messungen und Wartungen bleiben erhalten."))
+            return;
           const saved = await call(action, d);
           if (f.isConnected) $("modal").close();
           await refresh(action === "save" ? saved.id : undefined);
@@ -1132,8 +1137,8 @@ dialog h3 {
     }
     function prefs() {
       const s = data.settings;
-      const limit = s.limit_mb ?? 64;
-      const sizes = [8, 16, 32, 50, 64, 100, 128, 256, 512, 1024];
+      const limit = s.limit_mb ?? 160;
+      const sizes = [8, 16, 32, 50, 64, 100, 128, 160, 256, 512, 1024];
       const choice = sizes.includes(limit) ? limit : "custom";
       const mb = (bytes) =>
         (bytes / 1000000).toLocaleString("de-DE", { maximumFractionDigits: 2 });
@@ -1165,7 +1170,13 @@ dialog h3 {
               '"></progress>' +
               '<p class="hint">' +
               mb(data.storage.used_bytes) +
-              " MB mit Daten belegt. Freie Seiten werden wiederverwendet.</p>"
+              " MB mit Daten belegt. Freie Seiten werden wiederverwendet.</p>" +
+              pair("Älteste Messung", when(data.storage.oldest)) +
+              (data.storage.capacity_days == null ? "" :
+                pair("Geschätzte Reichweite", "ca. " + data.storage.capacity_days.toLocaleString("de-DE") + " Tage") +
+                (data.storage.capacity_days < s.retention
+                  ? notice("Das Speicherlimit kann die gewählte Aufbewahrungsdauer verkürzen.")
+                  : ""))
             : "") +
           '</div><label>Speicherlimit<select id="limitChoice">' +
           sizes.map((n) => opt(n, n + " MB", choice)).join("") +
@@ -1236,6 +1247,7 @@ dialog h3 {
               .map(([a, b]) => pair("Wartung", when(a) + " – " + when(b)))
               .join("") +
             "<h3>Verfügbarkeit</h3>" +
+            (t.changed_at ? pair("Aktuelle Messreihe seit", when(t.changed_at)) : "") +
             pair(
               "Gültige Messungen",
               h.availability == null
@@ -1265,7 +1277,7 @@ dialog h3 {
               .map((s) =>
                 pair(
                   when(s.ts),
-                  [s.category, s.error, delay(s.ms)]
+                  [s.previous ? "Frühere Messreihe" : "", s.category, s.error, delay(s.ms)]
                     .filter(Boolean)
                     .join(" · "),
                 ),

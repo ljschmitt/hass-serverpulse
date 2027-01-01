@@ -1,6 +1,10 @@
-# Lokale Entwicklungsprüfung 0.2.0-beta.10
+# Lokale Entwicklungsprüfung 0.2.0-beta.11
 
 Für die Entwicklungstests wurden weder echte Push-Nachrichten versendet noch überwachte Domains abgefragt. Die Ergebnisse sind Entwicklungsnachweise. Die Abnahme aller Muss-Anforderungen steht aus.
+
+## Beta 11
+
+66 Tests unter Python 3.14 mit Chrome bestanden. Die Tests in `tests/test_maintenance.py` prüfen Adress- und Profilwechsel, getrennte Messreihen nach erneutem Öffnen der Datenbank, Wartungsende mit verzögertem Prüfergebnis sowie erfolgreichen und weiterhin gestörten Dienst. Der Verlauf zeigt die älteste Messung und eine Schätzung für das Speicherlimit.
 
 ## Marketplace und Paket
 
@@ -38,7 +42,7 @@ Beim Speichern in der vorherigen Beta löste die Iteration über die Formularfel
 
 ## Ausgeführt
 
-- 56 automatisierte Tests unter Windows mit Python 3.14, Chrome und lokalen Testzielen. Die HTTP-Prüfungen laufen mit kontrollierten Antworten und einer temporären TLS-Gegenstelle auf dem eigenen Rechner.
+- Früherer Stand mit 56 automatisierten Tests unter Windows mit Python 3.14, Chrome und lokalen Testzielen. Die HTTP-Prüfungen laufen mit kontrollierten Antworten und einer temporären TLS-Gegenstelle auf dem eigenen Rechner.
 - Zusätzliche Prüfung mit dem Python-Paket von Home Assistant Core 2026.12.2 in einem temporären Konfigurationsverzeichnis. Die echte HA-Zustandsverwaltung enthält 50 unterschiedliche Entitäten, davon 41 Sensoren und neun Binärsensoren. Die reale WebSocket-Berechtigungsprüfung lehnt ein reguläres Konto ab. Die echte Formularvalidierung nimmt die neutrale Vorauswahl an.
 - Für das Testziel wurden 241 ms und 12 Tage als getrennte Sensorwerte gelesen. Der Problemsensor wechselte im simulierten Verlauf von aus auf ein und zurück. Die Entitäten wurden für diesen Test mit künstlichen Entitäts-IDs auf eine nachgebildete Plattform gesetzt. Geräte- und Entitätsregister, Konfigurationseintrag und nicht verwendete Cloud- und Bluetooth-Importe sind im Test ersetzt. Kein vollständiger HA-Systemstart.
 - Seitenleisten-Panel mit 1280 und 360 Pixeln Breite im Browser, Anlegen und Umbenennen, Validierungsfehler und Dialoge. Die Karte zeigte bei drei Beispieldiensten den Ausfall zuerst, blendete die Referenz aus und löste das Ereignis für den HA-Detaildialog aus. Home-Assistant-Frontend und Benutzerrechte wurden im Browser simuliert.

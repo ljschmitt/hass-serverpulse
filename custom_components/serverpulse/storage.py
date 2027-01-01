@@ -3,7 +3,7 @@
 import sqlite3
 
 MB = 1_000_000
-DEFAULT_LIMIT_MB = 64
+DEFAULT_LIMIT_MB = 160
 
 
 class Storage:
@@ -39,6 +39,17 @@ class Storage:
             "file_bytes": self._pragma("page_count") * self.page_size,
             "used_bytes": self._used() * self.page_size,
             "limit_bytes": self._pragma("max_page_count") * self.page_size,
+        }
+
+    def forecast(self, targets):
+        """Estimate coverage at the configured polling rate, including the index."""
+        daily = sum(86400 / t["interval"] for t in targets if t["enabled"])
+        # Conservative estimate per row. IP lengths, errors and incidents vary.
+        capacity = self.threshold * self.page_size / 140
+        oldest = self.db.execute("SELECT MIN(ts) FROM samples").fetchone()[0]
+        return {
+            "oldest": oldest,
+            "capacity_days": round(capacity / daily, 1) if daily else None,
         }
 
     def make_room(self, threshold=None):

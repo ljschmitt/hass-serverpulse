@@ -250,7 +250,9 @@ class Monitor:
                 not old["alarm"],
                 "Offenen Vorfall zuerst klären oder neues Ziel anlegen.",
             )
-            t = fresh()
+            # Keep HA identity and maintenance. Old samples stay in their series.
+            t = dict(fresh(), maintenance=old["maintenance"],
+                     series=old.get("series", 0) + 1, changed_at=int(time.time()))
             self.db.execute("DELETE FROM queue WHERE id=?", (key,))
         if old and not cfg["enabled"]:
             self.db.execute("DELETE FROM queue WHERE id=?", (key,))
@@ -276,6 +278,7 @@ class Monitor:
 
     def delete(self, key):
         del self.targets[key]
+        self.db.execute("DELETE FROM samples WHERE id GLOB ?", (key + ":*",))
         for table in ("samples", "incidents", "queue"):
             self.db.execute(f"DELETE FROM {table} WHERE id=?", (key,))
 
@@ -330,11 +333,16 @@ class Monitor:
             if not t["enabled"]:
                 continue
             if any(end <= now for _, end in t["maintenance"]):
+                t["check_after"] = max(end for _, end in t["maintenance"] if end <= now)
                 t["maintenance"] = [w for w in t["maintenance"] if w[1] > now]
                 t.update(next=0, fail=0, first=None)
             if t["last"] and t["next"] and now >= t["next"] + t["interval"]:
                 self.sample(t, t["next"], "Lücke", {})
                 t.update(gap=True, fail=0, first=None, next=0)
+
+    @staticmethod
+    def series_id(t):
+        return f"{t['id']}:{t['series']}" if t.get("series") else t["id"]
 
     def sample(self, t, ts, category, r):
         if not self.storage.make_room():
@@ -342,7 +350,7 @@ class Monitor:
         self.db.execute(
             "INSERT INTO samples VALUES(?,?,?,?,?,?,?,?)",
             (
-                t["id"],
+                self.series_id(t),
                 ts,
                 category,
                 r.get("ms"),
@@ -410,6 +418,10 @@ class Monitor:
             )
 
     def record(self, t, r, now):
+        if now < t.get("check_after", 0):
+            # A completed probe can still be waiting for references or a backup.
+            self.sample(t, now, "Wartung", r)
+            return
         prev = t["last"]
         t.update(last=now, result=r)
         if prev and now - prev > t["interval"] * 1.5 and not t["gap"]:
@@ -418,6 +430,7 @@ class Monitor:
         if self.maintenance(t, now):
             self.sample(t, now, "Wartung", r)
             return
+        t.pop("check_after", None)
         error = r["error"]
         if not error:
             t["success"] = now
@@ -519,11 +532,13 @@ class Monitor:
         return [dict(row) for row in self.db.execute(sql, args)]
 
     def history(self, key):
+        check(key in self.targets, "Ziel nicht gefunden.")
+        series = self.series_id(self.targets[key])
         counts = {
             r["category"]: r["n"]
             for r in self.rows(
                 "SELECT category,count(*) n FROM samples WHERE id=? GROUP BY category",
-                key,
+                series,
             )
         }
         ok = counts.get("Erfolg", 0)
@@ -532,7 +547,9 @@ class Monitor:
             "counts": counts,
             "availability": round(100 * ok / total, 2) if total else None,
             "samples": self.rows(
-                "SELECT * FROM samples WHERE id=? ORDER BY ts DESC LIMIT 100", key
+                "SELECT *, id != ? AS previous FROM samples "
+                "WHERE id=? OR id GLOB ? ORDER BY ts DESC, rowid DESC LIMIT 100",
+                series, key, key + ":*",
             ),
             "incidents": self.rows(
                 "SELECT * FROM incidents WHERE id=? ORDER BY start DESC LIMIT 50", key

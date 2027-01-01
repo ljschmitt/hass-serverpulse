@@ -53,7 +53,7 @@ def test_shrink_only_after_confirmation(tmp_path):
     m.commit()
     with pytest.raises(ValueError, match="bestätigen"):
         m.update_settings(dict(m.settings, limit_mb=8))
-    assert m.settings["limit_mb"] == 64
+    assert m.settings["limit_mb"] == 160
     assert m.db.execute("SELECT count(*) FROM samples").fetchone()[0] == 80000
     m.update_settings(dict(m.settings, limit_mb=8, confirm_trim=True))
     m.commit()
@@ -70,7 +70,7 @@ def test_undersized_limit_protects_incidents(m):
     fill(m, 100)
     with pytest.raises(ValueError, match="größeres Limit"):
         m.update_settings(dict(m.settings, limit_mb=8, confirm_trim=True))
-    assert m.settings["limit_mb"] == 64
+    assert m.settings["limit_mb"] == 160
     assert len(m.rows("SELECT ts FROM samples")) == 100
     assert len(m.rows("SELECT id FROM incidents")) == 1
 

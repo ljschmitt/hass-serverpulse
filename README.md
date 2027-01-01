@@ -1,6 +1,6 @@
 # ServerPulse
 
-Beta 0.2.0-beta.10 für Home Assistant Core ab 2026.12.0. Die Integration überwacht von Home Assistant aus öffentliche HTTP- und HTTPS-Dienste, Plesk, Nextcloud und TLS-Zertifikate. Sie misst die Erreichbarkeit, keine Betriebssystemlaufzeit. Die Installation erfolgt über das benutzerdefinierte Repository. Die Beta ist noch nicht für den allgemeinen Dauerbetrieb abgenommen.
+Beta 0.2.0-beta.11 für Home Assistant Core ab 2026.12.0. Die Integration überwacht von Home Assistant aus öffentliche HTTP- und HTTPS-Dienste, Plesk, Nextcloud und TLS-Zertifikate. Sie misst die Erreichbarkeit, keine Betriebssystemlaufzeit. Die Installation erfolgt über das benutzerdefinierte Repository. Die Beta ist noch nicht für den allgemeinen Dauerbetrieb abgenommen.
 
 Die vier Kacheln über der Diensteliste sind Filter. Wähle **Verfügbar**, **Offene Vorfälle** oder **Pausiert**. Mit **Dienste** oder einem zweiten Klick auf die aktive Kachel siehst du wieder alle Dienste der gewählten Gruppe. Ein Vorfall am Messstandort zählt gruppenübergreifend und bleibt wie alle Warnungen sichtbar. Die Auswahl ändert nur die Ansicht und bleibt bei automatischen Aktualisierungen erhalten.
 
@@ -55,9 +55,13 @@ Die neutrale Fassung startet mit zwei pausierten Referenzvorschlägen für Cloud
 - **Testnachricht senden** verwendet nach Bestätigung die gespeicherten Empfänger für Standortmeldungen. Eine erfolgreiche Übergabe an Home Assistant garantiert keine Zustellung am Smartphone.
 - Während eines Core-Neustarts läuft auch die Überwachung nicht. Lücken können zu geschätzten Ausfalldauern führen. Ein zweiter Messort, ICMP, TCP, separate IPv4-/IPv6-Prüfungen, Quittieren und zusätzliche Langsamkeitsalarme sind zurückgestellt.
 
+Ein Wechsel der URL oder des Prüfprofils startet nach Bestätigung eine neue Verfügbarkeitsstatistik. Ältere Messungen bleiben im Verlauf gekennzeichnet. Die Gerätekennung und die Wartungsfenster bleiben erhalten. Nach dem Wartungsende wartet ServerPulse vor der Zustellung ausstehender Meldungen auf das neue Prüfergebnis.
+
 ## Speicherlimit
 
-Unter **Einstellungen → Speicherlimit** eine Größe auswählen oder über **Eigener Wert** 8 bis 4096 MB eintragen. Der Startwert beträgt 64 MB. Bei der Übernahme einer größeren Bestandsdatenbank wird der Startwert bei Bedarf mit Reserve angehoben. Die Grenze gilt für die ServerPulse-SQLite-Datei. Temporäre Arbeitsdateien, der Home-Assistant-Recorder und Sicherungen zählen separat.
+Unter **Einstellungen → Speicherlimit** eine Größe auswählen oder über **Eigener Wert** 8 bis 4096 MB eintragen. Für neue Installationen beträgt der Startwert 160 MB. Bei der Übernahme einer größeren Bestandsdatenbank wird der Startwert bei Bedarf mit Reserve angehoben. Die Grenze gilt für die ServerPulse-SQLite-Datei. Temporäre Arbeitsdateien, der Home-Assistant-Recorder und Sicherungen zählen separat.
+
+Die Einstellungen zeigen das älteste verfügbare Messergebnis und eine Schätzung der Reichweite bei den aktuellen Intervallen. Die Schätzung verwendet 140 Byte pro Messung einschließlich Index. Fehlertexte, IP-Adressen und Vorfälle verändern den tatsächlichen Bedarf. Ein Hinweis warnt bei voraussichtlich zu geringer Reichweite.
 
 Ab 95 % belegtem Platz entfernt ServerPulse beim Schreiben die ältesten Messungen in Blöcken. Die Größenbegrenzung kann den verfügbaren Messzeitraum verkürzen. Vorfälle, Einstellungen und ausstehende Meldungen sind davon ausgenommen. Reicht der Speicher trotz Bereinigung nicht aus, weist das Panel darauf hin. Dann das Limit erhöhen. Vor einer Verkleinerung mit möglichem Datenverlust fragt das Panel nach. Die Verkleinerung selbst kann kurzfristig zusätzlichen Platz benötigen.
 

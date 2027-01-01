@@ -236,7 +236,8 @@ async def test_screen(m):
         assert await selected.input_value() == PHONE
         await page.get_by_label("LAB TABLET").check()
         await page.screenshot(path="build/recipients.png")
-        await expect(page.locator("#limitChoice")).to_have_value("64")
+        await expect(page.locator("#limitChoice")).to_have_value("160")
+        await expect(page.locator(".storage")).to_contain_text("Älteste Messung")
         await page.locator("#limitChoice").select_option("32")
         await page.locator("[name=remind]").fill("0")
         await page.get_by_text("Speichern", exact=True).click()
