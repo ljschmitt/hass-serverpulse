@@ -1,8 +1,20 @@
 # ServerPulse
 
-[English documentation](README.en.md) · [Sicherheitsproblem melden](SECURITY.md)
+[English documentation](README.en.md) · [ServerPulse bei SchmittApps](https://schmittapps.de/serverpulse/) · [Sicherheitsproblem melden](SECURITY.md)
 
 ServerPulse 1.0.2 unterstützt Home Assistant Core ab 2026.12.0. Die Integration überwacht von Home Assistant aus öffentliche HTTP- und HTTPS-Dienste, Plesk, Nextcloud und TLS-Zertifikate. Sie misst die Erreichbarkeit, keine Betriebssystemlaufzeit.
+
+<!-- ha-marketplace:exclude-start -->
+## Installation über den Marketplace
+
+ServerPulse ist im offiziellen Home Assistant Marketplace gelistet. Du kannst die Integration direkt installieren, ohne ein benutzerdefiniertes Repository hinzuzufügen.
+
+1. Erstelle ein Backup von Home Assistant.
+2. Öffne als Administrator **Einstellungen → Marketplace** und suche nach **ServerPulse**. Alternativ führt dich die Schaltfläche direkt zum Eintrag.
+3. Wähle **ServerPulse** und installiere die stabile Version. Lass [Vorabversionen](https://contributors.home-assistant.io/marketplace/guides/releases/) deaktiviert, wenn du nur stabile Updates erhalten möchtest.
+
+[![ServerPulse im Home Assistant Marketplace öffnen](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=ljschmitt&repository=hass-serverpulse&category=integration)
+<!-- ha-marketplace:exclude-end -->
 
 Panel und Dashboard-Karte folgen der Sprache des Home-Assistant-Profils. Bei deutscher Sprache erscheinen die Oberflächen auf Deutsch, sonst auf Englisch. Statuswerte für Automationen und Push-Nachrichten bleiben deutsch. Nach dem Update bei Bedarf die Ansicht neu laden.
 
@@ -14,24 +26,17 @@ Die Liste zeigt zuerst bestätigte Störungen, direkt danach Dienste mit dem Sta
 
 Nach dem Aktivieren zeigt das Panel **Erste Prüfung**. Es fragt den Stand der ersten Messung jede Sekunde bei Home Assistant ab. Das Ergebnis erscheint automatisch in der Liste und in den geöffneten Details. Danach gilt wieder der normale Aktualisierungstakt von 15 Sekunden. Würde der aktuelle Filter den gerade bearbeiteten Dienst ausblenden, hebt das Panel diesen Filter auf.
 
-## Aufbau und Installation
+## Erste Einrichtung
 
-Die Repository-Wurzel enthält `hacs.json`, `Version` und genau eine Integration unter `custom_components/serverpulse`. Das Panel und die Dashboard-Karte sind enthalten. Ein eigener Container, ein Broker oder ein Zugriffstoken sind nicht erforderlich.
+Das Panel und die Dashboard-Karte sind enthalten. Ein eigener Container, ein Broker oder ein Zugriffstoken sind nicht erforderlich.
 
-<!-- ha-marketplace:exclude-start -->
-1. Ein Backup von Home Assistant erstellen. Mit einem Administratorkonto **Einstellungen → Marketplace** öffnen und nach **ServerPulse** suchen.
-2. **ServerPulse** auswählen und die stabile Version installieren. Für ausschließlich stabile Updates die Option für [Vorabversionen](https://contributors.home-assistant.io/marketplace/guides/releases/) deaktiviert lassen.
-
-**Falls ServerPulse in der Suche fehlt**, die Schaltfläche unten oder im Marketplace **Über Link hinzufügen** verwenden. Als Adresse `https://github.com/ljschmitt/hass-serverpulse` eintragen und bei Nachfrage **Integration** wählen. Das Hinzufügen eines benutzerdefinierten Repositorys erfordert eine GitHub-Verbindung. Anschließend die stabile Version installieren.
-
-[![ServerPulse im Home Assistant Marketplace öffnen](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=ljschmitt&repository=hass-serverpulse&category=integration)
-<!-- ha-marketplace:exclude-end -->
-
-Nur bei entsprechender Meldung Core neu starten. Nur bei der ersten Einrichtung unter **Einstellungen → Geräte & Dienste → Integration hinzufügen** nach **ServerPulse** suchen. Die Mobilgeräte für Standortmeldungen und neue Ziele auswählen. Ohne Auswahl bleibt Push aus. Der erste Start erzeugt ausschließlich pausierte Ziele.
+Starte Home Assistant Core neu, wenn du dazu aufgefordert wirst. Suche bei der ersten Einrichtung unter **Einstellungen → Geräte & Dienste → Integration hinzufügen** nach **ServerPulse**. Wähle die Mobilgeräte für Standortmeldungen und neue Ziele aus. Ohne Auswahl bleibt Push aus. Beim ersten Start sind alle Ziele pausiert.
 
 Über **ServerPulse** in der Seitenleiste die Ziele kontrollieren. Die Verwaltung setzt ein aktives Administratorkonto voraus. Das Panel verwendet die authentifizierte Home-Assistant-WebSocket-Verbindung. Für die spätere Verwaltung ist keine Änderung an YAML erforderlich.
 
-Die optionale Dashboard-Karte wird wie bei der Anycubic-Integration mitgeliefert. Unter **Einstellungen → Dashboards → Ressourcen** die URL `/serverpulse-card.js` als **JavaScript-Modul** eintragen. Im Dashboard eine manuelle Karte hinzufügen.
+### Optionale Dashboard-Karte
+
+Unter **Einstellungen → Dashboards → Ressourcen** die URL `/serverpulse-card.js` als **JavaScript-Modul** eintragen. Im Dashboard eine manuelle Karte hinzufügen.
 
 ```yaml
 type: custom:serverpulse-card

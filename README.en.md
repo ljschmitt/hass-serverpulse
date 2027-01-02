@@ -1,21 +1,22 @@
 # ServerPulse
 
-[Deutsch](README.md) · [Report a security issue](SECURITY.md)
+[Deutsch](README.md) · [ServerPulse on SchmittApps](https://schmittapps.de/serverpulse/en/) · [Report a security issue](SECURITY.md)
 
 ServerPulse 1.0.2 monitors public websites, Plesk, Nextcloud and TLS certificates from Home Assistant Core 2026.12.0 or later. It measures service availability from a single location. It does not report operating system uptime.
 
-![Simulated shop outage and two reference services](docs/overview-en.png)
-
 <!-- ha-marketplace:exclude-start -->
-## Install
+## Install from the Marketplace
 
-1. Back up Home Assistant. As an administrator, open **Settings → Marketplace** and search for **ServerPulse**.
-2. Select **ServerPulse** and install the stable release. Leave **Include pre-releases** off for stable updates only.
+ServerPulse is listed in the official Home Assistant Marketplace. You can install it directly without adding a custom repository.
 
-**If ServerPulse does not appear in the search results**, use the button below or choose **Add from link** in the Marketplace. Enter `https://github.com/ljschmitt/hass-serverpulse` and select **Integration** if prompted. Adding a custom repository requires a GitHub connection. Then install the stable release.
+1. Back up Home Assistant.
+2. As an administrator, open **Settings → Marketplace** and search for **ServerPulse**, or use the button below to open the listing directly.
+3. Select **ServerPulse** and install the stable release. Leave **Include pre-releases** off for stable updates only.
 
 [![Open ServerPulse in Home Assistant Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=ljschmitt&repository=hass-serverpulse&category=integration)
 <!-- ha-marketplace:exclude-end -->
+
+![Simulated shop outage and two reference services](docs/overview-en.png)
 
 ## After installation
 
